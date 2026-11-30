@@ -1,0 +1,1624 @@
+{
+  "formato": "EVA-actividades-v1",
+  "urlClassroom": "",
+  "misiones": [
+    {
+      "id": "pitagoras",
+      "numero": 1,
+      "titulo": "Pitágoras: distancias y triángulos rectángulos",
+      "moduloClassroom": "Triángulo rectángulo",
+      "ciclo": 1,
+      "version": "1.0",
+      "disponible": true,
+      "nota": "El teorema de Pitágoras es una herramienta geométrica complementaria, no una ley trigonométrica. Sirve cuando la situación forma un ángulo recto.",
+      "situacion": {
+        "titulo": "El aviso del edificio",
+        "parrafos": [
+          "En un edificio hay que revisar un aviso luminoso fijado a 6,8 m de altura sobre una pared vertical.",
+          "Se cuenta con una escalera de 7 m. Por el ancho del andén, la base de la escalera solo puede apoyarse a 2 m de la pared.",
+          "La pared mide 8,5 m de alto."
+        ],
+        "pregunta": "Con la escalera apoyada así, ¿su extremo superior alcanzará la altura del aviso?",
+        "datos": [
+          {
+            "id": "escalera",
+            "texto": "La escalera mide 7 m"
+          },
+          {
+            "id": "base",
+            "texto": "La base queda a 2 m de la pared"
+          },
+          {
+            "id": "aviso",
+            "texto": "El aviso está a 6,8 m de altura"
+          },
+          {
+            "id": "pared",
+            "texto": "La pared mide 8,5 m de alto"
+          }
+        ]
+      },
+      "prediccion": {
+        "pregunta": "Antes de calcular: imagina que la base de la escalera se aleja de la pared, sin cambiar la longitud de la escalera. ¿Qué le pasa a la altura que alcanza en la pared?",
+        "opciones": [
+          {
+            "id": "aumenta",
+            "texto": "Aumenta"
+          },
+          {
+            "id": "disminuye",
+            "texto": "Disminuye"
+          },
+          {
+            "id": "igual",
+            "texto": "Se mantiene igual"
+          }
+        ]
+      },
+      "video": {
+        "url": "https://www.youtube.com/watch?v=XfVWlO3sRw0",
+        "titulo": "Teorema de Pitágoras: introducción",
+        "preguntaCuriosidad": "La pared, el suelo y una escalera apoyada forman un triángulo. ¿Crees que existe una relación fija entre las tres longitudes? ¿Cuál podría ser?",
+        "comprension": {
+          "items": [
+            {
+              "id": "hipotenusa",
+              "pregunta": "En la relación c² = a² + b², ¿qué lado representa c?",
+              "opciones": [
+                {
+                  "id": "opuesto",
+                  "texto": "El lado opuesto al ángulo recto",
+                  "retro": "Así es: c es la hipotenusa, el lado opuesto al ángulo recto, y siempre es el lado más largo.",
+                  "pertinente": true
+                },
+                {
+                  "id": "cualquiera",
+                  "texto": "Cualquiera de los tres lados",
+                  "retro": "Revisa la explicación: la relación no funciona con cualquier lado. ¿Qué tiene de especial el lado que va solo en un miembro de la igualdad?",
+                  "pertinente": false
+                },
+                {
+                  "id": "corto",
+                  "texto": "El lado más corto",
+                  "retro": "Revisa la explicación: compara la longitud de c con la de los otros dos lados en el ejemplo.",
+                  "pertinente": false
+                }
+              ]
+            },
+            {
+              "id": "condicion",
+              "pregunta": "¿En qué caso se puede usar directamente el teorema de Pitágoras?",
+              "opciones": [
+                {
+                  "id": "recto",
+                  "texto": "Cuando el triángulo tiene un ángulo de 90°",
+                  "retro": "Correcto: la relación c² = a² + b² solo vale en triángulos rectángulos. Por eso, antes de usarla, hay que identificar el ángulo recto.",
+                  "pertinente": true
+                },
+                {
+                  "id": "cualquiera",
+                  "texto": "En cualquier triángulo",
+                  "retro": "Revisa: en un triángulo sin ángulo recto la relación no se cumple. Para esos casos verás otras herramientas (ley de senos y de cosenos).",
+                  "pertinente": false
+                },
+                {
+                  "id": "iguales",
+                  "texto": "Solo cuando los tres lados son iguales",
+                  "retro": "Revisa: un triángulo con tres lados iguales no tiene ángulo recto, así que allí la relación no se cumple.",
+                  "pertinente": false
+                }
+              ]
+            },
+            {
+              "id": "areas",
+              "pregunta": "Los cuadrados construidos sobre los catetos tienen áreas de 4 m² y 9 m². ¿Qué área tiene el cuadrado construido sobre la hipotenusa?",
+              "opciones": [
+                {
+                  "id": "trece",
+                  "texto": "13 m²",
+                  "retro": "Así es: el área sobre la hipotenusa es la suma de las otras dos, 4 + 9 = 13 m². La hipotenusa mide √13 ≈ 3,61 m.",
+                  "pertinente": true
+                },
+                {
+                  "id": "cinco",
+                  "texto": "5 m²",
+                  "retro": "5 es la suma de los lados (2 + 3), no de las áreas. Revisa qué se suma en el teorema: los lados o las áreas de los cuadrados.",
+                  "pertinente": false
+                },
+                {
+                  "id": "veinticinco",
+                  "texto": "25 m²",
+                  "retro": "25 m² sería el cuadrado de (2 + 3). El teorema no suma los lados y luego eleva al cuadrado: suma las áreas.",
+                  "pertinente": false
+                }
+              ]
+            }
+          ],
+          "preguntaAbierta": "Con tus palabras: en una situación real, ¿cómo reconoces cuál es la hipotenusa?"
+        },
+        "alternativaTexto": [
+          "Un triángulo rectángulo tiene un ángulo de 90°. Los dos lados que forman ese ángulo se llaman catetos. El lado opuesto al ángulo recto se llama hipotenusa y siempre es el más largo.",
+          "El teorema de Pitágoras dice que el área del cuadrado construido sobre la hipotenusa es igual a la suma de las áreas de los cuadrados construidos sobre los catetos: c² = a² + b².",
+          "Ejemplo: si los catetos miden 2 m y 3 m, entonces c² = 4 + 9 = 13 m² y c = √13 ≈ 3,61 m.",
+          "Si se conocen la hipotenusa y un cateto, el otro cateto se obtiene de a² = c² − b².",
+          "La relación solo vale cuando hay un ángulo recto. Antes de usarla, verifica que la situación lo tenga."
+        ],
+        "fuente": {
+          "canal": "Matemáticas profe Alex",
+          "tituloOriginal": "Teorema de Pitágoras | Introducción",
+          "publicado": "2016-09-30",
+          "verificacion": "Existencia, canal y fecha comprobados en la página de YouTube el 2026-11-30. La duración y si sigue siendo público no se pudieron confirmar desde el entorno de desarrollo. El contenido lo debe revisar la docente antes de usarlo con estudiantes.",
+          "revisadoPorDocente": false
+        }
+      },
+      "exploracion": {
+        "geogebra": "contenido/geogebra/pitagoras-catetos.ggb",
+        "instrucciones": [
+          "Mueve el deslizador «Cateto a» y deja fijo el «Cateto b». Observa cómo cambia la hipotenusa c y su cuadrado.",
+          "Ahora mueve el «Cateto b». Fíjate en los tres cuadrados de colores y en sus áreas.",
+          "Elige tres posiciones distintas y anota en la tabla los valores de a, b y c que muestra la construcción."
+        ],
+        "preguntasLibre": [
+          {
+            "id": "crece",
+            "texto": "Con b fijo, al aumentar a, ¿qué le pasa a c? ¿Aumenta en la misma cantidad que a?"
+          },
+          {
+            "id": "mayor",
+            "texto": "¿Lograste que c fuera más corta que a o que b? ¿Por qué crees que ocurre eso?"
+          }
+        ],
+        "preguntaRelacion": "¿Qué relación observas entre a² + b² y c² en tus mediciones? ¿Ocurre siempre o solo a veces?",
+        "preguntaContraste": "Ahora la escalera mide siempre 7 m. Aleja su base de la pared. ¿Se cumplió tu predicción? Explica qué ocurre y por qué.",
+        "campos": [
+          {
+            "id": "a",
+            "etiqueta": "a",
+            "unidad": "m"
+          },
+          {
+            "id": "b",
+            "etiqueta": "b",
+            "unidad": "m"
+          },
+          {
+            "id": "c",
+            "etiqueta": "c",
+            "unidad": "m"
+          }
+        ]
+      },
+      "justificacion": [
+        {
+          "id": "pertinencia",
+          "texto": "¿Por qué el procedimiento que usaste es pertinente para esta situación? ¿Qué condición de la situación lo permite?"
+        },
+        {
+          "id": "pasos",
+          "texto": "Escribe tu procedimiento paso a paso, con los cálculos que hiciste."
+        },
+        {
+          "id": "dato_no_usado",
+          "texto": "¿Hubo algún dato que no usaste? ¿Por qué?"
+        }
+      ],
+      "comprobacion": [
+        {
+          "id": "menor_hip",
+          "texto": "Mi altura de la parte A es menor que la longitud de la escalera."
+        },
+        {
+          "id": "unidades",
+          "texto": "Todas las medidas y resultados están en la misma unidad (metros)."
+        },
+        {
+          "id": "inversa",
+          "texto": "Comprobé que (base)² + (altura)² da aproximadamente (escalera)²."
+        },
+        {
+          "id": "sentido_b",
+          "texto": "Revisé si la base debía acercarse o alejarse, y mi resultado de la parte B lo refleja."
+        }
+      ],
+      "reflexion": [
+        {
+          "id": "comprendio",
+          "texto": "¿Qué comprendiste en esta misión sobre los triángulos rectángulos?"
+        },
+        {
+          "id": "reviso",
+          "texto": "¿Qué revisaste o corregiste durante la misión?"
+        },
+        {
+          "id": "porque",
+          "texto": "¿Por qué hiciste esa revisión? ¿Qué te hizo dudar?"
+        }
+      ],
+      "bloques": [
+        {
+          "id": "p1",
+          "titulo": "La situación y una primera idea",
+          "pasos": [
+            0,
+            1,
+            2
+          ],
+          "minutos": "15–20"
+        },
+        {
+          "id": "p2",
+          "titulo": "Explorar y descubrir la relación",
+          "pasos": [
+            3
+          ],
+          "minutos": "15–20"
+        },
+        {
+          "id": "p3",
+          "titulo": "Resolver, justificar y comprobar",
+          "pasos": [
+            4,
+            5,
+            6,
+            7
+          ],
+          "minutos": "20–25"
+        }
+      ],
+      "problema": {
+        "datos": {
+          "hipotenusa": 7,
+          "catetoConocido": 2,
+          "alturaObjetivo": 6.8,
+          "distractor": 8.5
+        },
+        "partes": [
+          {
+            "id": "A",
+            "enunciado": "Con la base a 2 m de la pared, ¿a qué altura llega el extremo superior de la escalera? Con ese resultado, decide si alcanza el aviso.",
+            "etiqueta": "Altura que alcanza la escalera",
+            "magnitud": "longitud",
+            "decision": {
+              "pregunta": "¿La escalera alcanza la altura del aviso?",
+              "opciones": [
+                {
+                  "id": "alcanza",
+                  "texto": "Sí, alcanza"
+                },
+                {
+                  "id": "no_alcanza",
+                  "texto": "No alcanza"
+                }
+              ]
+            },
+            "pistas": [
+              "¿Qué figura forman la pared, el suelo y la escalera? ¿Dónde está el ángulo recto?",
+              "Dibuja el triángulo y marca el ángulo recto entre la pared y el suelo. La escalera queda frente a ese ángulo: ¿qué nombre recibe ese lado?",
+              "Conoces la hipotenusa y un cateto. El cuadrado del cateto que falta es la diferencia entre el cuadrado de la hipotenusa y el cuadrado del cateto conocido. Después, vuelve de un área a una longitud."
+            ],
+            "tolerancia": {
+              "absoluta": 0.05,
+              "relativa": 0.01
+            }
+          },
+          {
+            "id": "B",
+            "enunciado": "Si se retira una jardinera, la base se puede acercar a la pared. ¿A qué distancia máxima de la pared debe quedar la base para que la escalera alcance los 6,8 m del aviso?",
+            "etiqueta": "Distancia máxima de la base a la pared",
+            "magnitud": "longitud",
+            "pistas": [
+              "¿Qué cambió respecto a la parte A? ¿Qué medida conoces ahora y cuál buscas?",
+              "En el nuevo triángulo, la escalera sigue siendo la hipotenusa. ¿Cuál es ahora el cateto vertical?",
+              "Usa la misma relación de la parte A; ahora el cateto conocido es la altura del aviso. Conserva dos decimales: aquí unos centímetros importan."
+            ],
+            "tolerancia": {
+              "absoluta": 0.02,
+              "relativa": 0
+            }
+          }
+        ],
+        "preguntaDecision": "Con tus resultados de las partes A y B, ¿qué le recomendarías a la persona que va a revisar el aviso? Explica tu recomendación usando los números."
+      },
+      "estadoDesarrollo": "probada",
+      "notaEstado": "Versión 2.2: recorrido completo probado en Chrome. El video está pendiente de revisión docente."
+    },
+    {
+      "id": "senos",
+      "numero": 2,
+      "titulo": "Ley de senos: medición indirecta",
+      "moduloClassroom": "Triángulos oblicuángulos",
+      "ciclo": 1,
+      "version": "1.0",
+      "disponible": true,
+      "estadoDesarrollo": "preliminar",
+      "notaEstado": "Recorrido completo y matemática verificada con pruebas automáticas. Textos, video y tiempos pendientes de revisión docente.",
+      "nota": "La ley de senos relaciona cada lado con el seno del ángulo que tiene enfrente. Sirve en cualquier triángulo, también en los que no tienen ángulo recto.",
+      "situacion": {
+        "titulo": "El poste al otro lado del canal",
+        "parrafos": [
+          "Una cuadrilla debe llevar un cable desde la orilla de un canal hasta un poste P que está en la otra orilla. No se puede cruzar el agua para medir.",
+          "En esta orilla marcan dos puntos, A y B, separados 40 m. Con un instrumento para medir ángulos obtienen: el ángulo en A, entre AB y la visual al poste, mide 70°; el ángulo en B mide 58°.",
+          "El cable saldría desde A. Se necesitan 1,5 m adicionales para los amarres y se cuenta con un rollo de 45 m. El canal tiene unos 3 m de profundidad."
+        ],
+        "pregunta": "¿Alcanza el rollo para llevar el cable desde A hasta el poste?",
+        "datos": [
+          {
+            "id": "base",
+            "texto": "A y B están separados 40 m"
+          },
+          {
+            "id": "anguloA",
+            "texto": "El ángulo en A mide 70°"
+          },
+          {
+            "id": "anguloB",
+            "texto": "El ángulo en B mide 58°"
+          },
+          {
+            "id": "amarres",
+            "texto": "Se necesitan 1,5 m para los amarres"
+          },
+          {
+            "id": "rollo",
+            "texto": "El rollo mide 45 m"
+          },
+          {
+            "id": "profundidad",
+            "texto": "El canal tiene 3 m de profundidad"
+          }
+        ]
+      },
+      "prediccion": {
+        "pregunta": "Antes de calcular: imagina que desde B se mide un ángulo mayor, mientras el ángulo en A no cambia. ¿Qué le pasa a la distancia de A al poste?",
+        "opciones": [
+          {
+            "id": "aumenta",
+            "texto": "Aumenta"
+          },
+          {
+            "id": "disminuye",
+            "texto": "Disminuye"
+          },
+          {
+            "id": "igual",
+            "texto": "Se mantiene igual"
+          }
+        ]
+      },
+      "video": {
+        "url": "https://www.youtube.com/watch?v=7PZheQ4yTgY",
+        "titulo": "Ley de senos: introducción",
+        "fuente": {
+          "canal": "Matemáticas profe Alex",
+          "tituloOriginal": "Teorema del Seno | Introducción",
+          "publicado": "2025-08-07",
+          "verificacion": "Existencia, canal, fecha y tema comprobados en la página de YouTube el 2026-11-30. La duración, si sigue siendo público y su contenido completo no se pudieron confirmar desde el entorno de desarrollo.",
+          "revisadoPorDocente": false
+        },
+        "preguntaCuriosidad": "Si desde dos puntos conocidos se observa un mismo objeto, ¿crees que basta medir dos ángulos y una distancia para saber a qué distancia está? ¿Por qué?",
+        "comprension": {
+          "items": [
+            {
+              "id": "pareja",
+              "pregunta": "En la ley de senos, ¿con qué ángulo se empareja cada lado?",
+              "opciones": [
+                {
+                  "id": "opuesto",
+                  "texto": "Con el ángulo que tiene enfrente (su ángulo opuesto)",
+                  "retro": "Así es: cada lado va con su ángulo opuesto. Por eso conviene marcar en el esquema qué lado está frente a qué ángulo.",
+                  "pertinente": true
+                },
+                {
+                  "id": "adyacente",
+                  "texto": "Con cualquiera de los ángulos que lo tocan",
+                  "retro": "Revisa: los ángulos que tocan un lado son sus extremos. La ley de senos usa el ángulo que está frente al lado.",
+                  "pertinente": false
+                },
+                {
+                  "id": "recto",
+                  "texto": "Siempre con el ángulo recto",
+                  "retro": "La ley de senos sirve también en triángulos sin ángulo recto. Revisa qué ángulo acompaña a cada lado.",
+                  "pertinente": false
+                }
+              ]
+            },
+            {
+              "id": "suma",
+              "pregunta": "¿Cuánto suman los tres ángulos de cualquier triángulo?",
+              "opciones": [
+                {
+                  "id": "180",
+                  "texto": "180°",
+                  "retro": "Correcto. Con dos ángulos conocidos, el tercero se obtiene restando de 180°.",
+                  "pertinente": true
+                },
+                {
+                  "id": "360",
+                  "texto": "360°",
+                  "retro": "360° es una vuelta completa. Los ángulos interiores de un triángulo suman la mitad.",
+                  "pertinente": false
+                },
+                {
+                  "id": "90",
+                  "texto": "90°",
+                  "retro": "90° es un ángulo recto. Revisa cuánto suman los tres ángulos juntos.",
+                  "pertinente": false
+                }
+              ]
+            },
+            {
+              "id": "mayor",
+              "pregunta": "En un triángulo, frente al ángulo mayor está…",
+              "opciones": [
+                {
+                  "id": "lado_mayor",
+                  "texto": "El lado mayor",
+                  "retro": "Así es. Esta idea sirve para comprobar si un resultado es razonable.",
+                  "pertinente": true
+                },
+                {
+                  "id": "lado_menor",
+                  "texto": "El lado menor",
+                  "retro": "Revisa: al abrir un ángulo, el lado que tiene enfrente se alarga.",
+                  "pertinente": false
+                },
+                {
+                  "id": "nada",
+                  "texto": "No hay ninguna relación",
+                  "retro": "Sí hay relación: piensa qué le pasa al lado opuesto cuando un ángulo se abre.",
+                  "pertinente": false
+                }
+              ]
+            }
+          ],
+          "preguntaAbierta": "Con tus palabras: ¿qué datos necesitas para poder usar la ley de senos?"
+        },
+        "alternativaTexto": [
+          "En cualquier triángulo, cada lado se relaciona con el ángulo que tiene enfrente (su ángulo opuesto). Se nombran igual: el lado a está frente al ángulo A, el lado b frente al ángulo B y el lado c frente al ángulo C.",
+          "La ley de senos dice que el cociente entre cada lado y el seno de su ángulo opuesto es el mismo para los tres pares: a / sen A = b / sen B = c / sen C.",
+          "Se usa cuando se conoce un lado con su ángulo opuesto y otro dato, o dos ángulos y un lado: el tercer ángulo se obtiene porque los tres suman 180°.",
+          "Ejemplo: si A = 40°, B = 65° y a = 10 m, entonces b = 10 · sen 65° / sen 40° ≈ 14,10 m.",
+          "Antes de calcular, revisa que la calculadora esté en grados (DEG)."
+        ]
+      },
+      "exploracion": {
+        "geogebra": "contenido/geogebra/senos-triangulo.ggb",
+        "instrucciones": [
+          "Cambia los ángulos A y B y la longitud del lado c. Observa los tres cocientes «lado / seno del ángulo opuesto».",
+          "Busca una posición en la que A + B se acerque a 180°: ¿qué le pasa al triángulo?",
+          "Registra tres posiciones con los valores de A, B, a y b que muestra la construcción."
+        ],
+        "campos": [
+          {
+            "id": "A",
+            "etiqueta": "A",
+            "unidad": "°"
+          },
+          {
+            "id": "B",
+            "etiqueta": "B",
+            "unidad": "°"
+          },
+          {
+            "id": "a",
+            "etiqueta": "a",
+            "unidad": "m"
+          },
+          {
+            "id": "b",
+            "etiqueta": "b",
+            "unidad": "m"
+          }
+        ],
+        "preguntasLibre": [
+          {
+            "id": "crece",
+            "texto": "Si aumentas el ángulo A sin cambiar B ni c, ¿qué lado cambia más? ¿Por qué crees que pasa?"
+          },
+          {
+            "id": "limite",
+            "texto": "¿Qué ocurre cuando A + B se acerca a 180°?"
+          }
+        ],
+        "preguntaRelacion": "¿Qué observas en los cocientes a / sen A y b / sen B de tus mediciones?",
+        "preguntaContraste": "En la simulación, la base y el ángulo en A no cambian. Aumenta el ángulo medido en B. ¿Se cumplió tu predicción sobre la distancia de A al poste? Explica."
+      },
+      "problema": {
+        "datos": {
+          "base": 40,
+          "anguloA": 70,
+          "anguloB": 58,
+          "rollo": 45,
+          "amarres": 1.5,
+          "distractor": 3
+        },
+        "partes": [
+          {
+            "id": "A",
+            "enunciado": "¿A qué distancia está el punto A del poste P?",
+            "etiqueta": "Distancia de A al poste",
+            "magnitud": "longitud",
+            "pistas": [
+              "Dibuja el triángulo A, B, P. ¿Qué ángulo no conoces todavía y cómo puedes obtenerlo?",
+              "Marca qué lado está frente a cada ángulo. El lado AP, ¿frente a qué ángulo está? ¿Y la base AB?",
+              "Forma la igualdad AP / sen(ángulo opuesto a AP) = AB / sen(ángulo opuesto a AB) y despeja AP, con la calculadora en grados."
+            ],
+            "tolerancia": {
+              "absoluta": 0.05,
+              "relativa": 0.01
+            }
+          },
+          {
+            "id": "B",
+            "enunciado": "¿Cuánto cable se necesita desde A, contando los amarres?",
+            "etiqueta": "Cable necesario",
+            "magnitud": "longitud",
+            "decision": {
+              "pregunta": "¿Alcanza el rollo de 45 m?",
+              "opciones": [
+                {
+                  "id": "alcanza",
+                  "texto": "Sí, alcanza"
+                },
+                {
+                  "id": "no_alcanza",
+                  "texto": "No alcanza"
+                }
+              ]
+            },
+            "pistas": [
+              "¿Qué hay que sumar a la distancia de la parte A?",
+              "Compara el total con la longitud del rollo.",
+              "Si el total es menor o igual que el rollo, alcanza. Revisa cuánto sobra o cuánto falta."
+            ],
+            "tolerancia": {
+              "absoluta": 0.05,
+              "relativa": 0.01
+            }
+          }
+        ],
+        "preguntaDecision": "¿Recomendarías tender el cable desde A o desde B? Explica con números por qué."
+      },
+      "bloques": [
+        {
+          "id": "p1",
+          "titulo": "La situación y una primera idea",
+          "pasos": [
+            0,
+            1,
+            2
+          ],
+          "minutos": "15–20"
+        },
+        {
+          "id": "p2",
+          "titulo": "Explorar y descubrir la relación",
+          "pasos": [
+            3
+          ],
+          "minutos": "15–20"
+        },
+        {
+          "id": "p3",
+          "titulo": "Resolver, justificar y comprobar",
+          "pasos": [
+            4,
+            5,
+            6,
+            7
+          ],
+          "minutos": "20–25"
+        }
+      ],
+      "justificacion": [
+        {
+          "id": "pertinencia",
+          "texto": "¿Por qué la ley de senos es pertinente en esta situación? ¿Qué datos lo permiten?"
+        },
+        {
+          "id": "pasos",
+          "texto": "Escribe tu procedimiento paso a paso, con los cálculos que hiciste."
+        },
+        {
+          "id": "dato_no_usado",
+          "texto": "¿Qué dato no usaste y por qué?"
+        }
+      ],
+      "comprobacion": [
+        {
+          "id": "suma180",
+          "texto": "Calculé el ángulo del poste y verifiqué que los tres ángulos suman 180°."
+        },
+        {
+          "id": "mayor",
+          "texto": "Revisé que el lado mayor esté frente al ángulo mayor."
+        },
+        {
+          "id": "deg",
+          "texto": "La calculadora estaba en grados (DEG)."
+        },
+        {
+          "id": "unidades",
+          "texto": "Mis resultados tienen unidades (m)."
+        }
+      ],
+      "reflexion": [
+        {
+          "id": "comprendio",
+          "texto": "¿Qué comprendiste en esta misión?"
+        },
+        {
+          "id": "reviso",
+          "texto": "¿Qué revisaste o corregiste durante la misión?"
+        },
+        {
+          "id": "porque",
+          "texto": "¿Por qué hiciste esa revisión? ¿Qué te hizo dudar?"
+        }
+      ]
+    },
+    {
+      "id": "cosenos",
+      "numero": 3,
+      "titulo": "Ley de cosenos: distancias entre extremos",
+      "moduloClassroom": "Triángulos oblicuángulos",
+      "ciclo": 2,
+      "version": "1.0",
+      "disponible": true,
+      "estadoDesarrollo": "preliminar",
+      "notaEstado": "Recorrido completo y matemática verificada con pruebas automáticas. Video pendiente de configurar; textos y tiempos pendientes de revisión docente.",
+      "nota": "La ley de cosenos relaciona dos lados, el ángulo que forman y el lado opuesto a ese ángulo. Cuando el ángulo es recto, se convierte en el teorema de Pitágoras.",
+      "situacion": {
+        "titulo": "Riego en la huerta",
+        "parrafos": [
+          "En una huerta, dos mangueras rectas salen de la misma llave: una mide 18 m y la otra 25 m. Entre ellas se forma un ángulo de 72°.",
+          "Se quiere unir los extremos de las dos mangueras con una tercera manguera de 28 m que ya se tiene.",
+          "La llave está a 1,2 m del suelo."
+        ],
+        "pregunta": "¿Alcanza la manguera de 28 m para unir los extremos?",
+        "datos": [
+          {
+            "id": "m1",
+            "texto": "Una manguera mide 18 m"
+          },
+          {
+            "id": "m2",
+            "texto": "La otra manguera mide 25 m"
+          },
+          {
+            "id": "angulo",
+            "texto": "Entre ellas hay un ángulo de 72°"
+          },
+          {
+            "id": "disponible",
+            "texto": "La tercera manguera mide 28 m"
+          },
+          {
+            "id": "llave",
+            "texto": "La llave está a 1,2 m del suelo"
+          }
+        ]
+      },
+      "prediccion": {
+        "pregunta": "Antes de calcular: si el ángulo entre las mangueras se abre de 72° a 90°, ¿qué le pasa a la distancia entre sus extremos?",
+        "opciones": [
+          {
+            "id": "aumenta",
+            "texto": "Aumenta"
+          },
+          {
+            "id": "disminuye",
+            "texto": "Disminuye"
+          },
+          {
+            "id": "igual",
+            "texto": "Se mantiene igual"
+          }
+        ]
+      },
+      "video": {
+        "url": null,
+        "titulo": "Ley de cosenos: idea principal",
+        "fuente": null,
+        "preguntaCuriosidad": "Si conoces dos lados de un triángulo y el ángulo que forman, ¿crees que el tercer lado queda determinado? ¿Por qué?",
+        "comprension": {
+          "items": [
+            {
+              "id": "cuando",
+              "pregunta": "¿En qué caso es especialmente útil la ley de cosenos?",
+              "opciones": [
+                {
+                  "id": "lal",
+                  "texto": "Cuando se conocen dos lados y el ángulo que forman",
+                  "retro": "Así es. También sirve cuando se conocen los tres lados y se busca un ángulo.",
+                  "pertinente": true
+                },
+                {
+                  "id": "recto",
+                  "texto": "Solo cuando hay un ángulo recto",
+                  "retro": "Con un ángulo recto basta Pitágoras. La ley de cosenos sirve para cualquier ángulo.",
+                  "pertinente": false
+                },
+                {
+                  "id": "aal",
+                  "texto": "Cuando se conocen dos ángulos y un lado",
+                  "retro": "Con dos ángulos y un lado suele ser más directa la ley de senos.",
+                  "pertinente": false
+                }
+              ]
+            },
+            {
+              "id": "noventa",
+              "pregunta": "Si el ángulo entre los dos lados mide 90°, la ley de cosenos se convierte en…",
+              "opciones": [
+                {
+                  "id": "pitagoras",
+                  "texto": "El teorema de Pitágoras",
+                  "retro": "Correcto: cos 90° = 0, el término 2ab·cos θ desaparece y queda c² = a² + b².",
+                  "pertinente": true
+                },
+                {
+                  "id": "senos",
+                  "texto": "La ley de senos",
+                  "retro": "Revisa qué pasa con el término 2ab·cos θ cuando θ = 90°.",
+                  "pertinente": false
+                },
+                {
+                  "id": "heron",
+                  "texto": "La fórmula de Herón",
+                  "retro": "Herón calcula áreas. Revisa qué pasa con cos 90°.",
+                  "pertinente": false
+                }
+              ]
+            },
+            {
+              "id": "abrir",
+              "pregunta": "Si el ángulo entre dos lados aumenta y los lados no cambian, el tercer lado…",
+              "opciones": [
+                {
+                  "id": "aumenta",
+                  "texto": "Aumenta",
+                  "retro": "Así es: al abrir el ángulo, los extremos se separan.",
+                  "pertinente": true
+                },
+                {
+                  "id": "disminuye",
+                  "texto": "Disminuye",
+                  "retro": "Imagina abrir un compás: ¿las puntas se acercan o se alejan?",
+                  "pertinente": false
+                },
+                {
+                  "id": "igual",
+                  "texto": "No cambia",
+                  "retro": "El tercer lado depende del ángulo. Imagina abrir un compás.",
+                  "pertinente": false
+                }
+              ]
+            }
+          ],
+          "preguntaAbierta": "Con tus palabras: ¿qué papel cumple el término 2ab·cos θ en la ley de cosenos?"
+        },
+        "alternativaTexto": [
+          "En un triángulo con dos lados a y b que forman un ángulo θ, el tercer lado c (el opuesto a θ) cumple: c² = a² + b² − 2ab·cos θ.",
+          "Si θ = 90°, cos θ = 0 y queda c² = a² + b²: el teorema de Pitágoras es un caso particular.",
+          "Si θ es menor que 90°, cos θ es positivo y c resulta menor que en el caso recto. Si θ es mayor que 90°, cos θ es negativo y c resulta mayor.",
+          "Ejemplo: con a = 5 m, b = 7 m y θ = 60°, c² = 25 + 49 − 2·5·7·0,5 = 39 y c = √39 ≈ 6,24 m.",
+          "También sirve al revés: con los tres lados se despeja cos θ = (a² + b² − c²) / (2ab) y se obtiene el ángulo con la tecla cos⁻¹, en grados."
+        ]
+      },
+      "exploracion": {
+        "geogebra": "contenido/geogebra/cosenos-angulo.ggb",
+        "instrucciones": [
+          "Deja fijos los lados a y b y mueve el ángulo θ. Observa cómo cambia el lado c.",
+          "Lleva el ángulo a 90° y compara c² con a² + b².",
+          "Registra tres posiciones con los valores de a, b, θ y c."
+        ],
+        "campos": [
+          {
+            "id": "a",
+            "etiqueta": "a",
+            "unidad": "m"
+          },
+          {
+            "id": "b",
+            "etiqueta": "b",
+            "unidad": "m"
+          },
+          {
+            "id": "angulo",
+            "etiqueta": "θ",
+            "unidad": "°"
+          },
+          {
+            "id": "c",
+            "etiqueta": "c",
+            "unidad": "m"
+          }
+        ],
+        "preguntasLibre": [
+          {
+            "id": "crece",
+            "texto": "Con a y b fijos, ¿qué le pasa a c cuando el ángulo crece?"
+          },
+          {
+            "id": "recto",
+            "texto": "¿Para qué ángulo c² es igual a a² + b²? ¿Por qué?"
+          }
+        ],
+        "preguntaRelacion": "¿Qué relación observas entre a² + b², c² y 2ab·cos θ en tus mediciones?",
+        "preguntaContraste": "En la simulación de la huerta, abre el ángulo de 72° a 90°. ¿Se cumplió tu predicción? Explica."
+      },
+      "problema": {
+        "datos": {
+          "lado1": 18,
+          "lado2": 25,
+          "angulo": 72,
+          "disponible": 28,
+          "distractor": 1.2
+        },
+        "partes": [
+          {
+            "id": "A",
+            "enunciado": "¿Qué distancia hay entre los extremos de las dos mangueras? Con ese resultado, decide si alcanza la manguera de 28 m.",
+            "etiqueta": "Distancia entre los extremos",
+            "magnitud": "longitud",
+            "decision": {
+              "pregunta": "¿Alcanza la manguera de 28 m?",
+              "opciones": [
+                {
+                  "id": "alcanza",
+                  "texto": "Sí, alcanza"
+                },
+                {
+                  "id": "no_alcanza",
+                  "texto": "No alcanza"
+                }
+              ]
+            },
+            "pistas": [
+              "¿Qué figura forman las dos mangueras y la línea que une sus extremos? ¿Qué ángulo conoces?",
+              "El lado que buscas está frente al ángulo de 72°. ¿Hay ángulo recto? Si no lo hay, Pitágoras no basta.",
+              "Usa c² = a² + b² − 2ab·cos θ con la calculadora en grados; después saca la raíz."
+            ],
+            "tolerancia": {
+              "absoluta": 0.05,
+              "relativa": 0.01
+            }
+          },
+          {
+            "id": "B",
+            "enunciado": "Si las mangueras se separan más, llega un momento en que la de 28 m ya no alcanza. ¿Cuál es el ángulo máximo entre las mangueras para que la manguera de 28 m todavía una los extremos?",
+            "etiqueta": "Ángulo máximo",
+            "magnitud": "angulo",
+            "pistas": [
+              "Ahora conoces los tres lados: 18, 25 y 28 m. ¿Qué buscas?",
+              "Despeja cos θ de la ley de cosenos.",
+              "cos θ = (a² + b² − c²) / (2ab). Luego usa la tecla cos⁻¹, en grados."
+            ],
+            "tolerancia": {
+              "absoluta": 0.5,
+              "relativa": 0
+            }
+          }
+        ],
+        "preguntaDecision": "Alguien propone abrir las mangueras a 85° para regar más espacio. ¿Qué le dirías? Usa tus resultados."
+      },
+      "bloques": [
+        {
+          "id": "p1",
+          "titulo": "La situación y una primera idea",
+          "pasos": [
+            0,
+            1,
+            2
+          ],
+          "minutos": "15–20"
+        },
+        {
+          "id": "p2",
+          "titulo": "Explorar y descubrir la relación",
+          "pasos": [
+            3
+          ],
+          "minutos": "15–20"
+        },
+        {
+          "id": "p3",
+          "titulo": "Resolver, justificar y comprobar",
+          "pasos": [
+            4,
+            5,
+            6,
+            7
+          ],
+          "minutos": "20–25"
+        }
+      ],
+      "justificacion": [
+        {
+          "id": "pertinencia",
+          "texto": "¿Por qué la ley de cosenos es pertinente aquí y no el teorema de Pitágoras?"
+        },
+        {
+          "id": "pasos",
+          "texto": "Escribe tu procedimiento paso a paso, con los cálculos que hiciste."
+        },
+        {
+          "id": "dato_no_usado",
+          "texto": "¿Qué dato no usaste y por qué?"
+        }
+      ],
+      "comprobacion": [
+        {
+          "id": "comparar",
+          "texto": "Comparé mi distancia con √(18² + 25²): con un ángulo menor de 90°, la distancia debe ser menor."
+        },
+        {
+          "id": "deg",
+          "texto": "La calculadora estaba en grados (DEG)."
+        },
+        {
+          "id": "signo",
+          "texto": "Revisé el signo del término 2ab·cos θ."
+        },
+        {
+          "id": "unidades",
+          "texto": "Mis resultados tienen unidades."
+        }
+      ],
+      "reflexion": [
+        {
+          "id": "comprendio",
+          "texto": "¿Qué comprendiste en esta misión?"
+        },
+        {
+          "id": "reviso",
+          "texto": "¿Qué revisaste o corregiste durante la misión?"
+        },
+        {
+          "id": "porque",
+          "texto": "¿Por qué hiciste esa revisión? ¿Qué te hizo dudar?"
+        }
+      ]
+    },
+    {
+      "id": "heron",
+      "numero": 4,
+      "titulo": "Fórmula de Herón: áreas triangulares",
+      "moduloClassroom": "Áreas de triángulos",
+      "ciclo": 2,
+      "version": "1.0",
+      "disponible": true,
+      "estadoDesarrollo": "preliminar",
+      "notaEstado": "Recorrido completo y matemática verificada con pruebas automáticas. Video pendiente de configurar; textos y tiempos pendientes de revisión docente.",
+      "nota": "La fórmula de Herón es una herramienta geométrica complementaria (no una ley trigonométrica): da el área de un triángulo a partir de sus tres lados.",
+      "situacion": {
+        "titulo": "La huerta comunitaria",
+        "parrafos": [
+          "Un grupo de vecinos recuperó un lote triangular para hacer una huerta comunitaria. Con una cinta midieron sus tres lados: 7 m, 14 m y 17 m.",
+          "No pueden medir la altura del triángulo porque en el centro hay un árbol.",
+          "Cada bulto de abono alcanza para 8 m². El lote está a 300 m del salón comunal."
+        ],
+        "pregunta": "¿Cuántos bultos de abono necesitan para cubrir todo el lote?",
+        "datos": [
+          {
+            "id": "l1",
+            "texto": "Un lado mide 7 m"
+          },
+          {
+            "id": "l2",
+            "texto": "Otro lado mide 14 m"
+          },
+          {
+            "id": "l3",
+            "texto": "El tercer lado mide 17 m"
+          },
+          {
+            "id": "cobertura",
+            "texto": "Cada bulto alcanza para 8 m²"
+          },
+          {
+            "id": "distancia",
+            "texto": "El lote está a 300 m del salón comunal"
+          }
+        ]
+      },
+      "prediccion": {
+        "pregunta": "Antes de calcular: si el lado de 17 m pudiera cambiar de longitud (y los otros dos no), ¿qué le pasaría al área del lote?",
+        "opciones": [
+          {
+            "id": "aumenta",
+            "texto": "Al alargarlo, el área siempre aumenta"
+          },
+          {
+            "id": "disminuye",
+            "texto": "Al alargarlo, el área siempre disminuye"
+          },
+          {
+            "id": "maximo",
+            "texto": "Hay una longitud intermedia con la que el área es máxima"
+          }
+        ]
+      },
+      "video": {
+        "url": null,
+        "titulo": "Fórmula de Herón: área con tres lados",
+        "fuente": null,
+        "preguntaCuriosidad": "Si solo conoces los tres lados de un terreno triangular y no puedes medir su altura, ¿crees que se puede calcular su área? ¿Cómo lo intentarías?",
+        "comprension": {
+          "items": [
+            {
+              "id": "semi",
+              "pregunta": "¿Qué es el semiperímetro s?",
+              "opciones": [
+                {
+                  "id": "mitad",
+                  "texto": "La mitad del perímetro: (a + b + c) / 2",
+                  "retro": "Correcto. Es el primer paso de la fórmula de Herón.",
+                  "pertinente": true
+                },
+                {
+                  "id": "perimetro",
+                  "texto": "El perímetro completo",
+                  "retro": "El perímetro es a + b + c. El semiperímetro es solo una parte.",
+                  "pertinente": false
+                },
+                {
+                  "id": "lado",
+                  "texto": "La mitad del lado mayor",
+                  "retro": "Revisa: el semiperímetro usa los tres lados.",
+                  "pertinente": false
+                }
+              ]
+            },
+            {
+              "id": "datos",
+              "pregunta": "¿Qué datos necesita la fórmula de Herón?",
+              "opciones": [
+                {
+                  "id": "tres",
+                  "texto": "Los tres lados",
+                  "retro": "Así es: no necesita la altura ni los ángulos.",
+                  "pertinente": true
+                },
+                {
+                  "id": "base",
+                  "texto": "La base y la altura",
+                  "retro": "Esa es la fórmula base × altura / 2. Herón es útil justamente cuando no se conoce la altura.",
+                  "pertinente": false
+                },
+                {
+                  "id": "angulo",
+                  "texto": "Dos lados y un ángulo",
+                  "retro": "Con dos lados y un ángulo hay otras formas de calcular. Herón usa otros datos.",
+                  "pertinente": false
+                }
+              ]
+            },
+            {
+              "id": "valido",
+              "pregunta": "Con lados de 2 m, 5 m y 9 m, ¿qué ocurre?",
+              "opciones": [
+                {
+                  "id": "no",
+                  "texto": "No se forma un triángulo: 2 + 5 es menor que 9",
+                  "retro": "Correcto. Antes de calcular un área hay que comprobar que los lados forman un triángulo.",
+                  "pertinente": true
+                },
+                {
+                  "id": "pequena",
+                  "texto": "El área es muy pequeña",
+                  "retro": "Prueba a dibujarlo: ¿los lados de 2 y 5 m alcanzan a unirse por encima del de 9 m?",
+                  "pertinente": false
+                },
+                {
+                  "id": "negativa",
+                  "texto": "El área es negativa",
+                  "retro": "Un área no puede ser negativa. Revisa si los tres lados alcanzan a cerrar un triángulo.",
+                  "pertinente": false
+                }
+              ]
+            }
+          ],
+          "preguntaAbierta": "Con tus palabras: ¿en qué situaciones es útil la fórmula de Herón?"
+        },
+        "alternativaTexto": [
+          "La fórmula de Herón permite calcular el área de un triángulo cuando se conocen sus tres lados, sin necesidad de medir la altura. Es una herramienta geométrica, no una ley trigonométrica.",
+          "Primero se calcula el semiperímetro: s = (a + b + c) / 2.",
+          "Después: Área = √( s · (s − a) · (s − b) · (s − c) ).",
+          "Ejemplo: con lados de 5, 6 y 9 m, s = 10 y Área = √(10 · 5 · 4 · 1) = √200 ≈ 14,14 m².",
+          "Antes de calcular hay que comprobar que los lados forman un triángulo: cada lado debe ser menor que la suma de los otros dos."
+        ]
+      },
+      "exploracion": {
+        "geogebra": "contenido/geogebra/heron-lados.ggb",
+        "instrucciones": [
+          "Mueve los tres lados y observa el semiperímetro y el área.",
+          "Busca medidas con las que no se forme un triángulo (por ejemplo 2, 5 y 9 m). ¿Qué muestra la construcción?",
+          "Registra tres triángulos válidos con sus lados y el área que muestra la construcción."
+        ],
+        "campos": [
+          {
+            "id": "a",
+            "etiqueta": "a",
+            "unidad": "m"
+          },
+          {
+            "id": "b",
+            "etiqueta": "b",
+            "unidad": "m"
+          },
+          {
+            "id": "c",
+            "etiqueta": "c",
+            "unidad": "m"
+          },
+          {
+            "id": "area",
+            "etiqueta": "Área",
+            "unidad": "m²"
+          }
+        ],
+        "preguntasLibre": [
+          {
+            "id": "limite",
+            "texto": "¿Qué pasa con el área cuando un lado se acerca a la suma de los otros dos?"
+          },
+          {
+            "id": "invalido",
+            "texto": "¿Por qué con 2, 5 y 9 m no se forma un triángulo?"
+          }
+        ],
+        "preguntaRelacion": "¿Qué relación observas entre el semiperímetro, los lados y el área en tus mediciones?",
+        "preguntaContraste": "En la simulación, los lados de 7 m y 14 m quedan fijos y cambias el tercero. ¿Se cumplió tu predicción sobre el área? Explica."
+      },
+      "problema": {
+        "datos": {
+          "lado1": 7,
+          "lado2": 14,
+          "lado3": 17,
+          "cobertura": 8,
+          "distractor": 300
+        },
+        "partes": [
+          {
+            "id": "A",
+            "enunciado": "¿Cuál es el área del lote?",
+            "etiqueta": "Área del lote",
+            "magnitud": "area",
+            "pistas": [
+              "¿Qué conoces del lote y qué no puedes medir?",
+              "Antes de calcular, comprueba que los tres lados forman un triángulo. Luego calcula el semiperímetro.",
+              "Área = √(s(s − a)(s − b)(s − c)). Haz cada resta por separado y multiplica con cuidado."
+            ],
+            "tolerancia": {
+              "absoluta": 0.2,
+              "relativa": 0
+            }
+          },
+          {
+            "id": "B",
+            "enunciado": "¿Cuántos bultos de abono deben comprar como mínimo para cubrir todo el lote?",
+            "etiqueta": "Bultos de abono",
+            "magnitud": "conteo",
+            "pistas": [
+              "¿Cuántos m² cubre cada bulto?",
+              "Divide el área entre lo que cubre un bulto.",
+              "Los bultos se compran enteros: ¿redondeas hacia arriba o hacia abajo para que alcance?"
+            ],
+            "tolerancia": {
+              "absoluta": 0,
+              "relativa": 0
+            }
+          }
+        ],
+        "preguntaDecision": "Un vecino propone calcular el área como 7 × 14 / 2. ¿Qué le responderías? Usa los datos."
+      },
+      "bloques": [
+        {
+          "id": "p1",
+          "titulo": "La situación y una primera idea",
+          "pasos": [
+            0,
+            1,
+            2
+          ],
+          "minutos": "15–20"
+        },
+        {
+          "id": "p2",
+          "titulo": "Explorar y descubrir la relación",
+          "pasos": [
+            3
+          ],
+          "minutos": "15–20"
+        },
+        {
+          "id": "p3",
+          "titulo": "Resolver, justificar y comprobar",
+          "pasos": [
+            4,
+            5,
+            6,
+            7
+          ],
+          "minutos": "20–25"
+        }
+      ],
+      "justificacion": [
+        {
+          "id": "pertinencia",
+          "texto": "¿Por qué la fórmula de Herón es pertinente aquí? ¿Qué condición de la situación lo pide?"
+        },
+        {
+          "id": "pasos",
+          "texto": "Escribe tu procedimiento paso a paso, con los cálculos que hiciste."
+        },
+        {
+          "id": "dato_no_usado",
+          "texto": "¿Qué dato no usaste y por qué?"
+        }
+      ],
+      "comprobacion": [
+        {
+          "id": "desigualdad",
+          "texto": "Comprobé que cada lado es menor que la suma de los otros dos."
+        },
+        {
+          "id": "semi",
+          "texto": "Revisé que el semiperímetro sea la mitad del perímetro."
+        },
+        {
+          "id": "unidades",
+          "texto": "El área está en m² y la cantidad de bultos es un número entero."
+        },
+        {
+          "id": "otro",
+          "texto": "Comparé con el cálculo por otro camino que muestra esta página."
+        }
+      ],
+      "reflexion": [
+        {
+          "id": "comprendio",
+          "texto": "¿Qué comprendiste en esta misión?"
+        },
+        {
+          "id": "reviso",
+          "texto": "¿Qué revisaste o corregiste durante la misión?"
+        },
+        {
+          "id": "porque",
+          "texto": "¿Por qué hiciste esa revisión? ¿Qué te hizo dudar?"
+        }
+      ]
+    },
+    {
+      "id": "integradora",
+      "numero": 5,
+      "titulo": "Misión integradora",
+      "moduloClassroom": "Los tres módulos",
+      "ciclo": 2,
+      "version": "1.0",
+      "disponible": true,
+      "estadoDesarrollo": "preliminar",
+      "notaEstado": "Recorrido completo y matemática verificada con pruebas automáticas. Sin video ni GeoGebra (se reemplazan por un repaso en texto y un clasificador de situaciones). Pendiente de revisión docente.",
+      "nota": "En esta misión no se indica qué herramienta usar: hay que decidir y justificar a partir de los datos de cada situación.",
+      "situacion": {
+        "titulo": "Plan de mejoramiento del parque",
+        "parrafos": [
+          "La junta de acción comunal prepara cuatro obras para el parque del barrio, donde viven unas 1.200 familias. Antes de pedir materiales necesita algunas medidas.",
+          "Rampa: la rampa de acceso tendrá una base horizontal de 6 m y subirá 1,1 m de altura.",
+          "Árbol: desde dos postes de luz separados 35 m se observa un árbol. El ángulo en el primer poste, entre la línea de los postes y la visual al árbol, mide 48°; en el segundo poste mide 75°.",
+          "Senderos: dos senderos rectos de 20 m y 26 m salen de la misma entrada y forman un ángulo de 110°.",
+          "Zona de juegos: tendrá forma de triángulo, con lados de 18 m, 23 m y 27 m."
+        ],
+        "pregunta": "¿Qué medidas necesita la junta y cómo conviene obtener cada una?",
+        "datos": [
+          {
+            "id": "rampa",
+            "texto": "La rampa sube 1,1 m"
+          },
+          {
+            "id": "postes",
+            "texto": "Los postes están separados 35 m"
+          },
+          {
+            "id": "senderos",
+            "texto": "Los senderos forman un ángulo de 110°"
+          },
+          {
+            "id": "zona",
+            "texto": "La zona de juegos mide 18, 23 y 27 m de lado"
+          },
+          {
+            "id": "familias",
+            "texto": "En el barrio viven unas 1.200 familias"
+          }
+        ]
+      },
+      "prediccion": {
+        "pregunta": "Antes de calcular: ¿crees que las cuatro medidas se pueden obtener con un mismo procedimiento?",
+        "opciones": [
+          {
+            "id": "una",
+            "texto": "Sí, con un solo procedimiento"
+          },
+          {
+            "id": "varias",
+            "texto": "No: cada situación pide el procedimiento adecuado a sus datos"
+          },
+          {
+            "id": "calculadora",
+            "texto": "Depende solo de la calculadora"
+          }
+        ]
+      },
+      "video": {
+        "url": null,
+        "titulo": "Repaso: qué datos necesita cada herramienta",
+        "fuente": null,
+        "preguntaCuriosidad": "Antes del repaso: ¿cómo decides qué procedimiento usar cuando te dan un problema con triángulos?",
+        "comprension": {
+          "items": [
+            {
+              "id": "recto",
+              "pregunta": "Si en una situación hay un ángulo recto y se conocen dos lados, la herramienta más directa para el tercer lado es…",
+              "opciones": [
+                {
+                  "id": "pitagoras",
+                  "texto": "El teorema de Pitágoras",
+                  "retro": "Así es: con un ángulo recto, los lados cumplen c² = a² + b².",
+                  "pertinente": true
+                },
+                {
+                  "id": "heron",
+                  "texto": "La fórmula de Herón",
+                  "retro": "Herón da áreas a partir de tres lados; aquí se busca un lado.",
+                  "pertinente": false
+                },
+                {
+                  "id": "senos",
+                  "texto": "La ley de senos",
+                  "retro": "Podría servir, pero necesitaría un ángulo y su lado opuesto. Con el ángulo recto y dos lados hay un camino más directo.",
+                  "pertinente": false
+                }
+              ]
+            },
+            {
+              "id": "area",
+              "pregunta": "Si se conocen los tres lados y se necesita la superficie, conviene usar…",
+              "opciones": [
+                {
+                  "id": "heron",
+                  "texto": "La fórmula de Herón",
+                  "retro": "Correcto: da el área con los tres lados, sin la altura.",
+                  "pertinente": true
+                },
+                {
+                  "id": "pitagoras",
+                  "texto": "El teorema de Pitágoras",
+                  "retro": "Pitágoras relaciona lados de triángulos rectángulos; no da directamente un área.",
+                  "pertinente": false
+                },
+                {
+                  "id": "cosenos",
+                  "texto": "La ley de cosenos",
+                  "retro": "La ley de cosenos da un lado o un ángulo, no el área directamente.",
+                  "pertinente": false
+                }
+              ]
+            },
+            {
+              "id": "lal",
+              "pregunta": "Si se conocen dos lados y el ángulo que forman (que no es recto), el tercer lado se obtiene con…",
+              "opciones": [
+                {
+                  "id": "cosenos",
+                  "texto": "La ley de cosenos",
+                  "retro": "Así es: dos lados y el ángulo comprendido.",
+                  "pertinente": true
+                },
+                {
+                  "id": "pitagoras",
+                  "texto": "El teorema de Pitágoras",
+                  "retro": "Solo si el ángulo fuera recto.",
+                  "pertinente": false
+                },
+                {
+                  "id": "heron",
+                  "texto": "La fórmula de Herón",
+                  "retro": "Herón necesita los tres lados y da el área.",
+                  "pertinente": false
+                }
+              ]
+            }
+          ],
+          "preguntaAbierta": "¿Qué preguntas te haces para elegir el procedimiento?"
+        },
+        "alternativaTexto": [
+          "Teorema de Pitágoras: sirve cuando la situación tiene un ángulo recto. Relaciona los tres lados: c² = a² + b², donde c es el lado opuesto al ángulo recto.",
+          "Ley de senos: relaciona cada lado con el seno de su ángulo opuesto. Es útil con dos ángulos y un lado, o con un lado, su ángulo opuesto y otro dato.",
+          "Ley de cosenos: relaciona dos lados, el ángulo que forman y el lado opuesto a ese ángulo. Es útil con dos lados y el ángulo comprendido, o con los tres lados para hallar un ángulo.",
+          "Fórmula de Herón: da el área de un triángulo a partir de sus tres lados, sin necesidad de la altura.",
+          "Para decidir, pregúntate: ¿hay un ángulo recto? ¿Qué lados y qué ángulos conozco? ¿Se pide un lado, un ángulo o una superficie?"
+        ]
+      },
+      "exploracion": {
+        "geogebra": null,
+        "instrucciones": [
+          "Lee cada situación del clasificador y elige la herramienta que usarías.",
+          "Si la retroalimentación te pide revisar, fíjate en qué datos se conocen y qué se busca."
+        ],
+        "campos": [],
+        "preguntasLibre": [
+          {
+            "id": "pistas",
+            "texto": "¿Qué te ayudó más a decidir en el clasificador: si hay ángulo recto, qué datos se conocen o qué se busca?"
+          }
+        ],
+        "preguntaRelacion": "",
+        "preguntaContraste": "¿Se cumplió tu predicción? ¿Un mismo procedimiento sirve para todas las situaciones? Explica."
+      },
+      "problema": {
+        "datos": {
+          "rampaBase": 6,
+          "rampaAltura": 1.1,
+          "postes": 35,
+          "angulo1": 48,
+          "angulo2": 75,
+          "sendero1": 20,
+          "sendero2": 26,
+          "anguloSenderos": 110,
+          "zona1": 18,
+          "zona2": 23,
+          "zona3": 27
+        },
+        "partes": [
+          {
+            "id": "A",
+            "enunciado": "Rampa: ¿qué longitud tendrá la superficie inclinada de la rampa?",
+            "etiqueta": "Longitud de la rampa",
+            "magnitud": "longitud",
+            "eleccionHerramienta": true,
+            "pistas": [
+              "Dibuja la rampa: base, altura y superficie inclinada. ¿Qué ángulo forman la base y la altura?",
+              "¿Cuál de los tres lados es el mayor?",
+              "Piensa qué relación cumplen los lados cuando hay un ángulo recto."
+            ],
+            "tolerancia": {
+              "absoluta": 0.05,
+              "relativa": 0.01
+            }
+          },
+          {
+            "id": "B",
+            "enunciado": "Árbol: ¿a qué distancia está el árbol del primer poste?",
+            "etiqueta": "Distancia del primer poste al árbol",
+            "magnitud": "longitud",
+            "eleccionHerramienta": true,
+            "pistas": [
+              "Dibuja el triángulo que forman los dos postes y el árbol. ¿Qué ángulo falta?",
+              "¿Qué lado está frente a cada ángulo? El lado que buscas, ¿frente a cuál está?",
+              "Con dos ángulos y un lado, relaciona cada lado con su ángulo opuesto."
+            ],
+            "tolerancia": {
+              "absoluta": 0.05,
+              "relativa": 0.01
+            }
+          },
+          {
+            "id": "C",
+            "enunciado": "Senderos: ¿qué distancia en línea recta habrá entre los extremos de los dos senderos?",
+            "etiqueta": "Distancia entre los extremos",
+            "magnitud": "longitud",
+            "eleccionHerramienta": true,
+            "pistas": [
+              "¿Qué conoces: lados, ángulos?",
+              "El ángulo de 110° es el que forman los dos senderos. ¿Es un ángulo recto?",
+              "Con dos lados y el ángulo entre ellos se obtiene el lado opuesto. Cuidado con el signo del coseno."
+            ],
+            "tolerancia": {
+              "absoluta": 0.05,
+              "relativa": 0.01
+            }
+          },
+          {
+            "id": "D",
+            "enunciado": "Zona de juegos: ¿cuál será su superficie?",
+            "etiqueta": "Área de la zona de juegos",
+            "magnitud": "area",
+            "eleccionHerramienta": true,
+            "pistas": [
+              "¿Se conoce alguna altura? ¿Qué datos tienes?",
+              "Comprueba primero que los tres lados forman un triángulo.",
+              "Con los tres lados puedes calcular el área sin conocer la altura."
+            ],
+            "tolerancia": {
+              "absoluta": 0.3,
+              "relativa": 0
+            }
+          }
+        ],
+        "preguntaDecision": "Si la junta solo puede hacer una obra este año, ¿cuál recomendarías? Justifica con tus resultados."
+      },
+      "bloques": [
+        {
+          "id": "p1",
+          "titulo": "La situación y un repaso para decidir",
+          "pasos": [
+            0,
+            1,
+            2
+          ],
+          "minutos": "15–20"
+        },
+        {
+          "id": "p2",
+          "titulo": "Clasificar situaciones",
+          "pasos": [
+            3
+          ],
+          "minutos": "10–15"
+        },
+        {
+          "id": "p3",
+          "titulo": "Resolver las cuatro obras y justificar",
+          "pasos": [
+            4,
+            5,
+            6,
+            7
+          ],
+          "minutos": "25–35"
+        }
+      ],
+      "justificacion": [
+        {
+          "id": "pertinencia",
+          "texto": "Para cada obra, ¿por qué elegiste esa herramienta? ¿Qué datos lo permitieron?"
+        },
+        {
+          "id": "pasos",
+          "texto": "Escribe tus procedimientos con los cálculos que hiciste."
+        },
+        {
+          "id": "duda",
+          "texto": "¿En alguna obra dudaste entre dos herramientas? ¿Cómo decidiste?"
+        }
+      ],
+      "comprobacion": [
+        {
+          "id": "razonable",
+          "texto": "Revisé que cada resultado sea razonable (por ejemplo, la rampa más larga que su base)."
+        },
+        {
+          "id": "deg",
+          "texto": "La calculadora estaba en grados (DEG)."
+        },
+        {
+          "id": "unidades",
+          "texto": "Cada resultado tiene su unidad (m o m²)."
+        },
+        {
+          "id": "herramienta",
+          "texto": "Expliqué por qué elegí cada herramienta."
+        }
+      ],
+      "reflexion": [
+        {
+          "id": "comprendio",
+          "texto": "¿Qué comprendiste en esta misión?"
+        },
+        {
+          "id": "reviso",
+          "texto": "¿Qué revisaste o corregiste durante la misión?"
+        },
+        {
+          "id": "porque",
+          "texto": "¿Por qué hiciste esa revisión? ¿Qué te hizo dudar?"
+        }
+      ]
+    }
+  ],
+  "historial": []
+}

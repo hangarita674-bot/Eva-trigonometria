@@ -1,0 +1,15 @@
+<!doctype html><html><head><meta charset="utf-8"><script src="/GeoGebra/deployggb.js"></script></head>
+<body><div id="ggb"></div><script>
+window.listo = false; window.errores = [];
+const params = {appName: 'classic', width: 900, height: 640, showToolBar: false, showAlgebraInput: false, showMenuBar: false, perspective: 'G',
+  appletOnLoad(api) {
+    try {
+      const cmds = window.COMANDOS;
+      for (const c of cmds) { const ok = api.evalCommand(c); if (!ok) window.errores.push(c); }
+      window.api = api; window.listo = true;
+    } catch (e) { window.errores.push(String(e)); window.listo = true; }
+  }};
+const applet = new GGBApplet(params, true);
+applet.setHTML5Codebase('/GeoGebra/HTML5/5.0/web3d/');
+window.addEventListener('load', () => applet.inject('ggb'));
+</script></body></html>

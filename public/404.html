@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>EVA Trigonometría aplicada</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+  // GitHub Pages: cualquier ruta desconocida vuelve al inicio de la plataforma.
+  // Si alguien escribe /Eva-trigonometria/mision/senos, se redirige a /Eva-trigonometria/#/mision/senos.
+  (function () {
+    var partes = location.pathname.split('/').filter(Boolean);
+    var base = location.hostname.endsWith('github.io') && partes.length ? '/' + partes[0] + '/' : '/';
+    var resto = location.pathname.slice(base.length).replace(/^\/+|\/+$/g, '').replace(/index\.html$/, '');
+    location.replace(base + (resto ? '#/' + resto : '') + location.hash.replace(/^#\/?/, resto ? '' : '#/'));
+  })();
+</script>
+</head>
+<body><p>Redirigiendo a la plataforma… <a href="./">Ir al inicio</a></p></body>
+</html>

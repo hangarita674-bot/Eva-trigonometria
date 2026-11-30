@@ -1,0 +1,299 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import { MODO, VERSION_EVA } from '../config';
+import { obtenerClavePublica, obtenerRegistros } from '../datos/proveedores';
+import { importarRegistroDemo } from '../demo/demo';
+import { guardarEstado, leerEstado, leerRegistro, solicitarPersistencia } from '../datos/almacen';
+import { ColaGuardado } from '../datos/cola';
+import type { ArchivoRespaldo } from '../datos/respaldo';
+import {
+  estadoInicial,
+  migrarEstado,
+  type Dispositivo,
+  type EstadoParticipante,
+  type EventoProceso,
+} from '../datos/tipos';
+import { derivarClaveAES, descifrarJSON } from '../seguridad/cripto';
+import { normalizarCredencial, verificarCredencial } from '../seguridad/credenciales';
+
+export type EstadoGuardado =
+  | { tipo: 'sin_cambios' }
+  | { tipo: 'pendiente' }
+  | { tipo: 'guardando' }
+  | { tipo: 'guardado'; hora: string }
+  | { tipo: 'error'; mensaje: string };
+
+/** Tiempo máximo entre un cambio y su escritura (no se reinicia al seguir escribiendo). */
+export const ESPERA_MAXIMA_MS = 400;
+
+export type ResultadoImportacion =
+  | { tipo: 'listo'; estado: EstadoParticipante; masReciente: boolean }
+  | { tipo: 'error'; mensaje: string };
+
+interface Sesion {
+  estado: EstadoParticipante;
+  guardado: EstadoGuardado;
+  otraPestana: boolean;
+  actualizar: (cambio: (e: EstadoParticipante) => EstadoParticipante) => void;
+  registrarEvento: (ev: Omit<EventoProceso, 't'>) => void;
+  guardarAhora: () => Promise<void>;
+  salir: () => Promise<void>;
+  leerRespaldoPropio: (archivo: ArchivoRespaldo) => Promise<ResultadoImportacion>;
+  reemplazarEstado: (e: EstadoParticipante) => Promise<void>;
+}
+
+interface Ctx {
+  sesion: Sesion | null;
+  entrar: (credencial: string) => Promise<'ok' | 'credencial_invalida'>;
+  /** Respaldo traído de otro computador, a la espera de entrar con la credencial. */
+  respaldoPendiente: ArchivoRespaldo | null;
+  prepararRespaldo: (archivo: ArchivoRespaldo) => Promise<string>;
+  descartarRespaldo: () => void;
+}
+
+const Contexto = createContext<Ctx | null>(null);
+
+function dispositivoActual(): Dispositivo {
+  const w = window.innerWidth;
+  if (w < 640) return 'telefono';
+  if (w < 1024) return 'tableta';
+  return 'computador';
+}
+
+const ID_PESTANA = Math.random().toString(36).slice(2);
+
+export function ProveedorSesion({ children }: { children: ReactNode }) {
+  const [estado, setEstado] = useState<EstadoParticipante | null>(null);
+  const [guardado, setGuardado] = useState<EstadoGuardado>({ tipo: 'sin_cambios' });
+  const [otraPestana, setOtraPestana] = useState(false);
+  const [respaldoPendiente, setRespaldoPendiente] = useState<ArchivoRespaldo | null>(null);
+  // La clave de cifrado vive SOLO en memoria: no se escribe en ningún almacenamiento.
+  const claveRef = useRef<CryptoKey | null>(null);
+  const estadoRef = useRef<EstadoParticipante | null>(null);
+  const temporizador = useRef<number | null>(null);
+
+  const cola = useMemo(
+    () =>
+      new ColaGuardado<EstadoParticipante>(async (e) => {
+        const clave = claveRef.current;
+        if (!clave) return;
+        await guardarEstado(e, clave, await obtenerClavePublica());
+      }),
+    [],
+  );
+
+  const vaciar = useCallback(async () => {
+    if (temporizador.current) {
+      window.clearTimeout(temporizador.current);
+      temporizador.current = null;
+    }
+    if (!cola.hayPendiente && !cola.ocupada) return;
+    setGuardado({ tipo: 'guardando' });
+    try {
+      await cola.vaciar();
+      setGuardado(
+        cola.hayPendiente
+          ? { tipo: 'pendiente' }
+          : { tipo: 'guardado', hora: new Date().toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) },
+      );
+    } catch (err) {
+      setGuardado({ tipo: 'error', mensaje: err instanceof Error ? err.message : 'Error desconocido al guardar.' });
+    }
+  }, [cola]);
+
+  const programarGuardado = useCallback(() => {
+    setGuardado({ tipo: 'pendiente' });
+    // Espera máxima fija: aunque la persona siga escribiendo, se guarda cada ≤ 400 ms.
+    if (temporizador.current) return;
+    temporizador.current = window.setTimeout(() => {
+      temporizador.current = null;
+      void vaciar();
+    }, ESPERA_MAXIMA_MS);
+  }, [vaciar]);
+
+  const actualizar = useCallback(
+    (cambio: (e: EstadoParticipante) => EstadoParticipante) => {
+      const actual = estadoRef.current;
+      if (!actual) return;
+      const nuevo = cambio(actual);
+      const ahora = new Date().toISOString();
+      const sesiones = [...nuevo.sesiones];
+      if (sesiones.length) sesiones[sesiones.length - 1] = { ...sesiones[sesiones.length - 1], ultimaActividad: ahora };
+      const final = { ...nuevo, actualizado: ahora, sesiones };
+      estadoRef.current = final;
+      setEstado(final);
+      cola.encolar(final);
+      programarGuardado();
+    },
+    [cola, programarGuardado],
+  );
+
+  const registrarEvento = useCallback(
+    (ev: Omit<EventoProceso, 't'>) => {
+      actualizar((e) => ({ ...e, eventos: [...e.eventos, { ...ev, t: new Date().toISOString() }] }));
+    },
+    [actualizar],
+  );
+
+  const salir = useCallback(async () => {
+    await vaciar();
+    claveRef.current = null;
+    estadoRef.current = null;
+    setEstado(null);
+    setOtraPestana(false);
+    setGuardado({ tipo: 'sin_cambios' });
+  }, [vaciar]);
+
+  const entrar = useCallback(
+    async (credencial: string) => {
+      const registro = await verificarCredencial(credencial, await obtenerRegistros());
+      if (!registro) return 'credencial_invalida' as const;
+      const clave = await derivarClaveAES(normalizarCredencial(credencial), registro.salDatos, registro.iteraciones);
+      let previo: EstadoParticipante | null = null;
+      if (await leerRegistro(registro.codigo)) {
+        const leido = await leerEstado(registro.codigo, clave);
+        previo = leido ? migrarEstado(leido) : null;
+      }
+      const base = previo ?? estadoInicial(registro.codigo, MODO, VERSION_EVA);
+      const ahora = new Date().toISOString();
+      const conSesion: EstadoParticipante = {
+        ...base,
+        versionEva: VERSION_EVA,
+        actualizado: ahora,
+        sesiones: [...base.sesiones, { inicio: ahora, ultimaActividad: ahora, dispositivo: dispositivoActual(), versionEva: VERSION_EVA }],
+      };
+      claveRef.current = clave;
+      estadoRef.current = conSesion;
+      setEstado(conSesion);
+      cola.encolar(conSesion);
+      await vaciar();
+      void solicitarPersistencia();
+      return 'ok' as const;
+    },
+    [cola, vaciar],
+  );
+
+  /** Abre un respaldo del propio estudiante (para continuar en otro computador). */
+  const leerRespaldoPropio = useCallback(async (archivo: ArchivoRespaldo): Promise<ResultadoImportacion> => {
+    const actual = estadoRef.current;
+    const clave = claveRef.current;
+    if (!actual || !clave) return { tipo: 'error', mensaje: 'No hay una sesión abierta.' };
+    if (archivo.formato !== 'EVA-respaldo-v1') return { tipo: 'error', mensaje: 'El archivo no es un respaldo de la plataforma.' };
+    if (archivo.codigo !== actual.codigo) return { tipo: 'error', mensaje: 'Este respaldo pertenece a otro participante.' };
+    if (!archivo.sobreEstudiante) {
+      return { tipo: 'error', mensaje: 'Este respaldo es de una versión anterior y solo lo puede abrir el investigador.' };
+    }
+    try {
+      const e = migrarEstado(await descifrarJSON<EstadoParticipante>(clave, archivo.sobreEstudiante));
+      if (e.codigo !== actual.codigo) return { tipo: 'error', mensaje: 'Este respaldo pertenece a otro participante.' };
+      return { tipo: 'listo', estado: e, masReciente: e.actualizado > actual.actualizado };
+    } catch {
+      return { tipo: 'error', mensaje: 'No se pudo abrir el respaldo con tu credencial.' };
+    }
+  }, []);
+
+  const reemplazarEstado = useCallback(
+    async (e: EstadoParticipante) => {
+      const actual = estadoRef.current;
+      if (!actual) return;
+      const ahora = new Date().toISOString();
+      const final: EstadoParticipante = {
+        ...e,
+        versionEva: VERSION_EVA,
+        actualizado: ahora,
+        sesiones: [...e.sesiones, actual.sesiones[actual.sesiones.length - 1]].filter(Boolean),
+        eventos: [...e.eventos, { t: ahora, modulo: 'sistema', paso: 'respaldo', tipo: 'entrada', detalle: { accion: 'restaurado_desde_respaldo', respaldoDel: e.actualizado } }],
+      };
+      estadoRef.current = final;
+      setEstado(final);
+      cola.encolar(final);
+      await vaciar();
+    },
+    [cola, vaciar],
+  );
+
+  /** Registra en este navegador al participante del respaldo (sin su credencial). */
+  const prepararRespaldo = useCallback(async (archivo: ArchivoRespaldo) => {
+    if (archivo?.formato !== 'EVA-respaldo-v1' || !archivo.registro) {
+      throw new Error('Este archivo no sirve para continuar en otro computador (es de una versión anterior o no es un respaldo).');
+    }
+    const r = await importarRegistroDemo(archivo.registro);
+    if (r === 'conflicto') {
+      throw new Error(`En este navegador ya existe otro participante con el código ${archivo.codigo}. Usa otro navegador o pide ayuda al docente.`);
+    }
+    setRespaldoPendiente(archivo);
+    return archivo.codigo;
+  }, []);
+
+  // Guardar al ocultar la pestaña, al cambiar de página o al cerrar.
+  useEffect(() => {
+    const alOcultar = () => {
+      if (document.visibilityState === 'hidden') void vaciar();
+    };
+    const alSalir = () => void vaciar();
+    const antesDeSalir = (ev: BeforeUnloadEvent) => {
+      if (cola.hayPendiente || cola.ocupada) {
+        void vaciar();
+        ev.preventDefault();
+      }
+    };
+    document.addEventListener('visibilitychange', alOcultar);
+    window.addEventListener('pagehide', alSalir);
+    window.addEventListener('beforeunload', antesDeSalir);
+    return () => {
+      document.removeEventListener('visibilitychange', alOcultar);
+      window.removeEventListener('pagehide', alSalir);
+      window.removeEventListener('beforeunload', antesDeSalir);
+    };
+  }, [cola, vaciar]);
+
+  // Detectar la misma sesión abierta en otra pestaña del mismo navegador.
+  const codigo = estado?.codigo;
+  useEffect(() => {
+    if (!codigo || typeof BroadcastChannel === 'undefined') return;
+    const canal = new BroadcastChannel('eva-sesiones');
+    canal.onmessage = (m: MessageEvent<{ t: string; codigo: string; id: string }>) => {
+      if (m.data.codigo !== codigo || m.data.id === ID_PESTANA) return;
+      setOtraPestana(true);
+      if (m.data.t === 'entra') canal.postMessage({ t: 'aqui', codigo, id: ID_PESTANA });
+    };
+    canal.postMessage({ t: 'entra', codigo, id: ID_PESTANA });
+    return () => canal.close();
+  }, [codigo]);
+
+  const valor = useMemo<Ctx>(
+    () => ({
+      entrar,
+      respaldoPendiente,
+      prepararRespaldo,
+      descartarRespaldo: () => setRespaldoPendiente(null),
+      sesion: estado
+        ? { estado, guardado, otraPestana, actualizar, registrarEvento, guardarAhora: vaciar, salir, leerRespaldoPropio, reemplazarEstado }
+        : null,
+    }),
+    [entrar, respaldoPendiente, prepararRespaldo, estado, guardado, otraPestana, actualizar, registrarEvento, vaciar, salir, leerRespaldoPropio, reemplazarEstado],
+  );
+
+  return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
+}
+
+export function useSesionGlobal(): Ctx {
+  const c = useContext(Contexto);
+  if (!c) throw new Error('Falta ProveedorSesion');
+  return c;
+}
+
+/** Sesión activa (los componentes que la usan están protegidos por la ruta). */
+export function useSesion(): Sesion {
+  const { sesion } = useSesionGlobal();
+  if (!sesion) throw new Error('No hay sesión activa');
+  return sesion;
+}
