@@ -452,8 +452,19 @@ function PasoVideo({ p, cambiar, M, registrar }: PropsPaso) {
               registrar({ modulo: M.id, paso: 'Video', tipo: 'entrada', detalle: { accion: 'abrio_explicacion', videoConfigurado: Boolean(M.video.url) } });
             }}
           >
-            Ver la explicación
+            {M.video.url ? 'Ver el video' : 'Ver la explicación'}
           </button>
+        )}
+        {!mostrar && (
+          <p className="texto-suave" style={{ fontSize: '0.9rem', marginTop: 8 }}>
+            {v.curiosidad.trim()
+              ? M.video.url
+                ? 'Pulsa el botón: aparecerá el video y, debajo, la explicación en texto por si no puedes verlo.'
+                : 'Pulsa el botón para leer la explicación.'
+              : M.video.url
+                ? 'Primero escribe tu idea en la casilla de arriba; después se activa el botón y aparece el video.'
+                : 'Primero escribe tu idea en la casilla de arriba; después se activa el botón para leer la explicación.'}
+          </p>
         )}
       </div>
       {mostrar && (

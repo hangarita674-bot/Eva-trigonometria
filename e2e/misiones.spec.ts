@@ -52,7 +52,7 @@ async function recorrer(page: Page, M: ConfigMision) {
 
   // 3. Video o explicación en texto + comprensión
   await page.getByLabel(M.video.preguntaCuriosidad).fill('Idea previa ficticia');
-  await page.getByRole('button', { name: 'Ver la explicación' }).click();
+  await page.getByRole('button', { name: /^Ver (el video|la explicación)$/ }).click();
   if (M.video.url) {
     await expect(page.frameLocator('iframe').first().getByText(/Video configurado/)).toBeVisible();
   } else {

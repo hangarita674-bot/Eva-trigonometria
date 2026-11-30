@@ -42,9 +42,9 @@ test('misión completa de Pitágoras en tres partes, con video, GeoGebra, simula
   await page.getByLabel('¿Por qué piensas eso?').fill('Porque la escalera queda más inclinada');
   await continuar(page);
 
-  await expect(page.getByRole('button', { name: 'Ver la explicación' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Ver el video' })).toBeDisabled();
   await page.getByLabel(/existe una relación fija entre las tres longitudes/).fill('Creo que la escalera es la suma de las otras dos');
-  await page.getByRole('button', { name: 'Ver la explicación' }).click();
+  await page.getByRole('button', { name: 'Ver el video' }).click();
   const reproductor = page.frameLocator('iframe[title="Teorema de Pitágoras: introducción"]');
   await expect(reproductor.getByText(/Video configurado: XfVWlO3sRw0/)).toBeVisible();
   await expect(page.getByText(/«Teorema de Pitágoras \| Introducción», canal Matemáticas profe Alex/)).toBeVisible();
