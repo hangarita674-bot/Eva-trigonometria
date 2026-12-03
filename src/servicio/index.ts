@@ -7,12 +7,19 @@ export { SUPABASE };
 export const servidorConfigurado = () => MODO === 'real' && Boolean(SUPABASE.url && SUPABASE.clavePublica);
 
 let cliente: Promise<import('@supabase/supabase-js').SupabaseClient> | undefined;
-export function clienteEva() {
+export function clienteEva(): Promise<import('@supabase/supabase-js').SupabaseClient> {
+  if (cerrando) return cerrando.then(clienteEva);
   if (!servidorConfigurado()) throw new Error('Falta configurar la conexión de EVA con Supabase.');
   return cliente ??= import('@supabase/supabase-js').then(({ createClient }) =>
     createClient(SUPABASE.url, SUPABASE.clavePublica, {
       auth: { persistSession: false, detectSessionInUrl: false, storageKey: 'eva-auth' },
-      global: { fetch: (url, opciones) => fetch(url, { ...opciones, cache: 'no-store' }) },
+      global: { fetch: (url, opciones) => {
+        const limite = AbortSignal.timeout(15000);
+        return fetch(url, {
+          ...opciones, cache: 'no-store',
+          signal: opciones?.signal ? AbortSignal.any([opciones.signal, limite]) : limite,
+        });
+      } },
     }),
   );
 }
@@ -24,7 +31,29 @@ export function fijarParticipanteDemo(codigo: string | null) {
 }
 
 let instancia: Promise<ServicioPruebas> | null = null;
+let cerrando: Promise<void> | undefined;
+
+export async function terminarSesionEva() {
+  if (cerrando) return cerrando;
+  const anterior = cliente;
+  if (!anterior) return;
+  cerrando = (async () => {
+    const sb = await anterior;
+    try {
+      await sb.auth.signOut({ scope: 'local' });
+    } finally {
+      await sb.auth.dispose();
+    }
+  })().finally(() => {
+    cliente = undefined;
+    instancia = null;
+    cerrando = undefined;
+  });
+  await cerrando;
+}
+
 export function servicioPruebas(): Promise<ServicioPruebas> {
+  if (cerrando) return cerrando.then(servicioPruebas);
   if (!instancia) {
     instancia = MODO === 'real'
       ? Promise.all([clienteEva(), import('./supabase')]).then(([sb, { ServicioPruebasSupabase }]) => new ServicioPruebasSupabase(sb))

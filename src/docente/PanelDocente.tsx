@@ -14,6 +14,7 @@ import { Aviso } from '../componentes/basicos';
 import { Evaluacion, useDatosEvaluacion } from '../evaluacion/EvaluacionDocente';
 import { Bitacora, ConfigAsistente, Configuracion, PanelPrincipal, Solucionario } from './Secciones';
 import { listarRegistros } from '../datos/almacen';
+import { crearRecuperacion } from '../datos/recuperacion';
 import { descargarJSON, type ArchivoRespaldo } from '../datos/respaldo';
 import { PASOS_MISION, type EstadoParticipante } from '../datos/tipos';
 import {
@@ -24,7 +25,7 @@ import {
 } from '../seguridad/cripto';
 
 import { cerrarAcceso, iniciarAcceso, verificarDocente } from '../servicio/acceso';
-import { cambiarParticipante, leerCopiasDocente, listarParticipantesDocente } from '../servicio/evidencias';
+import { cambiarParticipante, leerCopiaRemota, leerCopiasDocente, listarParticipantesDocente } from '../servicio/evidencias';
 import { useSesionGlobal } from '../estudiante/SesionContext';
 import { generarParDeClaves, huellaClave, protegerClavePrivada } from '../seguridad/cripto';
 
@@ -38,6 +39,7 @@ type Origen = 'este equipo' | 'archivo importado' | 'servidor';
 interface Dato {
   estado: EstadoParticipante;
   origen: Origen;
+  envio?: string;
 }
 
 type Seccion = 'inicio' | 'participantes' | 'respuestas' | 'contenidos' | 'evaluacion' | 'investigacion' | 'asistente' | 'configuracion';
@@ -231,10 +233,10 @@ function Panel({ desb }: { desb: Desbloqueo }) {
   const { actividades } = useContenido();
   const [seleccion, setSeleccion] = useState<string>('');
 
-  function incorporar(estado: EstadoParticipante, origen: Origen, acc: Record<string, Dato>) {
+  function incorporar(estado: EstadoParticipante, origen: Origen, acc: Record<string, Dato>, envio?: string) {
     if (estado.modo !== MODO || !/^[A-Z]{2,5}-[0-9]{2,3}$/.test(estado.codigo)) throw new Error('La evidencia no corresponde a este modo de EVA.');
     const previo = acc[estado.codigo];
-    if (!previo || previo.estado.actualizado < estado.actualizado) acc[estado.codigo] = { estado, origen };
+    if (!previo || previo.estado.actualizado < estado.actualizado) acc[estado.codigo] = { estado, origen, envio };
   }
 
   async function abrirSobre(sobre: SobreInvestigador): Promise<EstadoParticipante> {
@@ -244,7 +246,27 @@ function Panel({ desb }: { desb: Desbloqueo }) {
     return descifrarDeInvestigador<EstadoParticipante>(desb.clave, sobre);
   }
 
-  const [participantes, setParticipantes] = useState<{ codigo: string; activo: boolean }[]>([]);
+  const [participantes, setParticipantes] = useState<Awaited<ReturnType<typeof listarParticipantesDocente>>>([]);
+  const [transferencia, setTransferencia] = useState<{ participante: string; codigo: string } | null>(null);
+  const [preparando, setPreparando] = useState(false);
+  async function prepararRecuperacion(dato: Dato, cuenta: string) {
+    setTransferencia(null);
+    setPreparando(true);
+    try {
+      const { estado } = dato;
+      const actual = await leerCopiaRemota(estado.codigo);
+      if (dato.origen === 'servidor' && dato.envio !== actual?.envio) {
+        throw new Error('La copia cambió. Actualiza desde Supabase antes de preparar la recuperación.');
+      }
+      const { archivo, codigoTransferencia } = await crearRecuperacion(estado, cuenta, actual?.envio ?? null);
+      descargarJSON(`recuperacion-${estado.codigo}.json`, archivo);
+      setTransferencia({ participante: estado.codigo, codigo: codigoTransferencia });
+    } catch (e) {
+      setMsgs([e instanceof Error ? e.message : 'No se pudo preparar la recuperación.']);
+    } finally {
+      setPreparando(false);
+    }
+  }
   const [leyendo, setLeyendo] = useState(false);
   const [actualizando, setActualizando] = useState<string | null>(null);
   const cargarServidor = useCallback(async () => {
@@ -259,14 +281,14 @@ function Panel({ desb }: { desb: Desbloqueo }) {
           if (sobre.idClave !== desb.idClave) throw new Error('Se cifró con otra clave.');
           const est = await descifrarDeInvestigador<EstadoParticipante>(desb.clave, sobre);
           if (est.codigo !== fila.codigo || est.modo !== 'real') throw new Error('Evidencia inválida.');
-          acc[fila.codigo] = { estado: est, origen: 'servidor' };
+          acc[fila.codigo] = { estado: est, origen: 'servidor', envio: fila.envio };
         } catch (e) {
           log.push(`${fila.codigo}: ${e instanceof Error ? e.message : 'No se pudo leer la copia.'}`);
         }
       }
       setDatos((prev) => {
         const siguiente = { ...prev };
-        for (const dato of Object.values(acc)) incorporar(dato.estado, dato.origen, siguiente);
+        for (const dato of Object.values(acc)) incorporar(dato.estado, dato.origen, siguiente, dato.envio);
         return siguiente;
       });
       setMsgs([`Servidor: ${Object.keys(acc).length} copia(s) cifrada(s) leída(s).`, ...log]);
@@ -323,7 +345,7 @@ function Panel({ desb }: { desb: Desbloqueo }) {
   const lista = useMemo(() => {
     const codigos = new Set([...registros.map((r) => r.codigo), ...participantes.map((r) => r.codigo), ...Object.keys(datos)]);
     return [...codigos].sort().map((codigo) => ({
-      codigo, r: registros.find((x) => x.codigo === codigo), activo: participantes.find((x) => x.codigo === codigo)?.activo, d: datos[codigo],
+      codigo, r: registros.find((x) => x.codigo === codigo), cuenta: participantes.find((x) => x.codigo === codigo), d: datos[codigo],
     }));
   }, [datos, participantes, registros]);
 
@@ -388,6 +410,12 @@ function Panel({ desb }: { desb: Desbloqueo }) {
           </div>
         </div>
   
+          {transferencia && <div className="tarjeta">
+            <h2>Recuperación para {transferencia.participante}</h2>
+            <p>Entrega el archivo cifrado y, por otro canal privado, este código de recuperación.</p>
+            <p className="mono" style={{ overflowWrap: 'anywhere' }}>{transferencia.codigo}</p>
+            <button type="button" className="boton secundario" onClick={() => setTransferencia(null)}>Ocultar código</button>
+          </div>}
           <div className="tarjeta" role="tabpanel">
           <h2>Participantes</h2>
           <div className="desplazable">
@@ -404,7 +432,8 @@ function Panel({ desb }: { desb: Desbloqueo }) {
               </tr>
             </thead>
             <tbody>
-              {lista.map(({ codigo, r, activo, d }) => {
+              {lista.map(({ codigo, r, cuenta, d }) => {
+                const activo = cuenta?.activo;
                 const resumen = d
                   ? Object.entries(d.estado.misiones)
                       .map(([id, x]) => `${id}: ${x?.completados.filter(Boolean).length ?? 0}/${PASOS_MISION.length}`)
@@ -432,6 +461,10 @@ function Panel({ desb }: { desb: Desbloqueo }) {
                             setActualizando(null);
                           }
                         }}>{activo ? 'Desactivar' : 'Activar'}</button>}
+                      {d && cuenta?.user_id && (
+                        <button type="button" className="boton discreto pequeno" disabled={preparando}
+                          onClick={() => void prepararRecuperacion(d, cuenta.user_id!)}>Preparar recuperación</button>
+                      )}
                       {d && (
                         <button
                           type="button"
@@ -618,7 +651,7 @@ function VistaMision({ e, id }: { e: EstadoParticipante; id: IdMision }) {
       <details>
         <summary>6. Problema</summary>
         <Respuesta etiqueta="Esquema en palabras" valor={p.problema.esquemaTexto} />
-        {p.problema.dibujo ? (
+        {typeof p.problema.dibujo === 'string' && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(p.problema.dibujo) ? (
           <img src={p.problema.dibujo} alt={`Esquema dibujado por ${e.codigo}`} style={{ maxWidth: '100%', border: '1px solid var(--borde)', borderRadius: 8 }} />
         ) : (
           <Respuesta etiqueta="Dibujo" valor="" />

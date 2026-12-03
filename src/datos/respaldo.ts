@@ -30,9 +30,12 @@ export function descargarJSON(nombre: string, contenido: unknown) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export async function crearRespaldo(codigo: string, cuenta?: string): Promise<ArchivoRespaldo> {
+export async function crearRespaldo(codigo: string, cuenta?: string, actualizadoMinimo?: string): Promise<ArchivoRespaldo> {
   const r = cuenta ? await leerRegistroReal(cuenta) : await leerRegistro(codigo);
   if (!r) throw new Error('Todavía no hay nada guardado en este equipo.');
+  if (actualizadoMinimo && r.actualizado < actualizadoMinimo) {
+    throw new Error('El respaldo aún no incluye el último cambio. Vuelve a intentar el guardado.');
+  }
   return {
     formato: 'EVA-respaldo-v1',
     codigo: r.codigo,

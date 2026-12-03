@@ -18,10 +18,10 @@ Classroom organiza el curso (paquete listo para publicar a mano: `docs/classroom
 | Ruta de 9 pasos: situación, predicción, video, exploración, **ejercicios progresivos (5 por misión, con errores frecuentes diagnosticados)**, reto con interpretación, justificación, comprobación, reflexión y transferencia | Implementada; respuestas calculadas por código y verificadas |
 | Videos | Pitágoras, senos y Herón (Matemáticas profe Alex), pendientes de revisión docente; cosenos e integradora con explicación en texto |
 | GeoGebra | Pitágoras, senos, cosenos y Herón creados y verificados dentro de GeoGebra; explorador propio si falla |
-| **Pruebas A y B** | Pantallas, guardado con control de versión, duración efectiva, entrega, habilitación docente, calificación manual de 4 dimensiones con historial, exportación y comparación descriptiva. Servidor protegido con permisos verificados en PostgreSQL local. La demostración usa problemas ficticios |
+| **Pruebas A y B** | Pantallas, guardado con control de versión, duración efectiva, entrega, habilitación docente, calificación manual de 4 dimensiones con historial, exportación y comparación descriptiva. Servidor protegido. Rúbrica de 0 a 3 en cuatro dimensiones por problema, con máximo de 48 puntos. La demostración usa problemas ficticios |
 | **Guía Matemática** | Pistas programadas gratuitas, configurables por misión desde el panel en modo real. Supabase autoriza las consultas sin recibir el texto de las respuestas. Ficha técnica: `docs/guia-matematica.md` |
 | Panel docente con menú lateral | Acceso docente verificado, panel principal, participantes, evidencias, contenidos, evaluación, bitácora IBD, Guía y configuración |
-| Guardado cifrado, respaldo y PWA | Copia local en ambos modos y sincronización por cuenta en modo real |
+| Guardado cifrado, respaldo y PWA | Copia local en ambos modos, sincronización por cuenta y recuperación con un archivo cifrado del investigador en modo real |
 
 Manuales: `docs/manual-estudiante.md`, `docs/manual-docente.md`. Servidor: `docs/instalacion-servidor.md`. Pruebas: `docs/resultados-pruebas.md`. Publicación: `docs/publicacion-y-actualizacion.md`.
 
@@ -32,8 +32,21 @@ Manuales: `docs/manual-estudiante.md`, `docs/manual-docente.md`. Servidor: `docs
 - La Guía funciona con pistas programadas. Las respuestas abiertas se califican manualmente.
 - Una prueba automática revisa que el repositorio no contenga claves privadas, registros de participantes ni endpoints (`src/pruebas/separacion-y-documentacion.test.ts`).
 
-## Separación entre misiones y pruebas A y B
-Los instrumentos A y B no forman parte de este código. Para comprobar que ninguna misión reutiliza sus enunciados, datos o resultados, la prueba de separación lee marcas reservadas desde `.reservado/marcas-pruebas.json` (carpeta excluida por `.gitignore`, solo en el equipo de la investigadora) o desde el secreto `MARCAS_RESERVADAS` de GitHub Actions. Sin esas marcas, la prueba se omite y lo informa.
+## Verificación, pilotaje y publicación
+
+- La validación técnica incluye datos ficticios, permisos SQL, guardado, recuperación y recorridos en Chromium. Los resultados de cada ejecución están en `docs/resultados-pruebas.md` y en los registros del pull request.
+- La Guía da pistas programadas gratuitas. GitHub Pages y Supabase Free son los servicios de funcionamiento de esta versión.
+- Las misiones 2 a 5 requieren revisión didáctica. Quedan pendientes el pilotaje con los equipos del colegio, la reproducción de los videos externos en el lugar y la verificación de separación con las marcas oficiales. Estas pruebas técnicas no miden aprendizaje.
+- El workflow de PR solo prueba. GitHub Pages usa la demostración por defecto. La publicación real exige selección manual desde `main` y configuración explícita, descrita en `docs/instalacion-servidor.md`.
+
+## Separación de los instrumentos
+
+Conserva los instrumentos A y B y sus solucionarios en Supabase, con las pruebas cerradas hasta su aplicación. Para verificar que las misiones no reutilicen material reservado, prepara un archivo local `marcas-pruebas.json` con frases distintivas de ambas formas y sus soluciones, además de números y conjuntos exclusivos cuando corresponda. Usa `frases` para la lista de textos, `numeros` para valores individuales y `conjuntos` para listas de valores. Guárdalo fuera del repositorio o dentro de `.reservado/`, excluida por Git. La CI omite expresamente esta verificación oficial. La ejecución local estricta exige las marcas y comprueba el árbol de Git y la compilación.
+
+```bash
+npm run build
+MARCAS_RESERVADAS_ARCHIVO=/ruta/privada/marcas-pruebas.json npm run test:reservadas
+```
 
 ## Comandos
 
@@ -43,6 +56,7 @@ npm run dev          # desarrollo local
 npm test             # pruebas unitarias y de contenido (Vitest)
 npm run build        # compilación en dist/
 npm run test:e2e     # pruebas en navegador (Playwright)
+npm run test:informe # ejecuta las pruebas y actualiza el informe técnico
 ```
 
 Las pruebas en navegador usan una copia local de GeoGebra (`GGB_PAQUETE`, paquete node-geogebra 1.3.2) porque el entorno de pruebas no tiene internet; sin ella, prueban el explorador alternativo.

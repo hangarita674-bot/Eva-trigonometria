@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -45,11 +45,16 @@ test.afterAll(async () => {
 });
 
 test('modo real: acceso por rol, evidencia cifrada sin conexión, recuperación y panel docente', async ({ browser }) => {
+  let claveEstudiante = CREDENCIAL;
+  let cierresSesion = 0;
   let copia: { codigo: string; revision: number; envio: string; cifrado: unknown } | undefined;
   let respuesta: { numero: number; campos: Record<string, string>; croquis: null; version: number } | undefined;
   let entregado = false;
   let liberarEnvio: (() => void) | undefined;
-  const pruebas = [{ id: 'A', nombre: 'Prueba inicial de ensayo', estado: 'habilitada', duracion_min: 60, instrucciones: '' }];
+  const pruebas = [
+    { id: 'A', nombre: 'Prueba inicial de ensayo', estado: 'habilitada', duracion_min: 60, instrucciones: '' },
+    { id: 'B', nombre: 'Prueba final de ensayo', estado: 'cerrada', duracion_min: 60, instrucciones: '' },
+  ];
   const fixture = async (contexto: BrowserContext) => contexto.route(`${API}/**`, async (ruta) => {
     const req = ruta.request();
     const path = new URL(req.url()).pathname;
@@ -58,11 +63,12 @@ test('modo real: acceso por rol, evidencia cifrada sin conexión, recuperación 
       'access-control-allow-methods': 'GET,POST,PATCH,OPTIONS',
     };
     const json = (v: unknown, status = 200) => ruta.fulfill({ status, json: v, headers: cabeceras });
+    if (path === '/auth/v1/logout') cierresSesion++;
     if (req.method() === 'OPTIONS' || path === '/auth/v1/logout') return ruta.fulfill({ status: 204, headers: cabeceras });
     if (path === '/auth/v1/token') {
       const { email, password } = req.postDataJSON();
       const id = email === 'ensayo@example.invalid' ? DOCENTE : email === 'ev-01@participantes.eva' ? ESTUDIANTE : null;
-      if (password !== CREDENCIAL || !id) return json({ code: 'invalid_credentials', msg: 'Ensayo inválido' }, 400);
+      if (!id || password !== (id === ESTUDIANTE ? claveEstudiante : CREDENCIAL)) return json({ code: 'invalid_credentials', msg: 'Ensayo inválido' }, 400);
       return json({
         access_token: token(id), refresh_token: 'refresh-ensayo', expires_in: 3600, token_type: 'bearer',
         user: { id, aud: 'authenticated', email, user_metadata: {}, app_metadata: {} },
@@ -73,7 +79,7 @@ test('modo real: acceso por rol, evidencia cifrada sin conexión, recuperación 
     const docente = usuario === DOCENTE;
     if (path.endsWith('/es_docente')) return json(docente);
     if (path.endsWith('/codigo_actual')) return json(docente ? null : 'EV-01');
-    if (path.endsWith('/participantes')) return json(docente ? [{ codigo: 'EV-01', activo: true }] : []);
+    if (path.endsWith('/participantes')) return json(docente ? [{ codigo: 'EV-01', activo: true, user_id: ESTUDIANTE }] : []);
     if (path.endsWith('/evidencias_formativas')) return json(copia ? [copia] : []);
     if (path.endsWith('/guardar_evidencia')) {
       const v = req.postDataJSON();
@@ -133,9 +139,36 @@ test('modo real: acceso por rol, evidencia cifrada sin conexión, recuperación 
   await alterno.goto(`${url}#/mision/pitagoras`);
   await ingresar(alterno);
   await expect(alterno.getByRole('textbox').first()).toHaveValue('Evidencia ficticia sin conexión');
+  await alterno.getByRole('textbox').first().fill('Evidencia ficticia desde otro equipo');
+  await expect(alterno.getByText('Copia cifrada sincronizada.')).toBeVisible({ timeout: 12_000 });
   await alterno.getByRole('button', { name: 'Guardar y salir' }).click();
   await expect(alterno.getByLabel('Código de participante').or(alterno.getByRole('link', { name: 'Entrar con mi credencial' }))).toBeVisible();
+  expect(cierresSesion).toBeGreaterThan(0);
 
+  await campo.fill('Edición local que no debe sobrescribir al otro equipo');
+  await expect(est.getByText('Hay otra versión en el servidor.', { exact: false })).toBeVisible({ timeout: 12_000 });
+  await est.getByRole('link', { name: 'Mis misiones', exact: true }).click();
+  est.once('dialog', (d) => d.accept());
+  const descargarConflicto = est.waitForEvent('download');
+  await est.getByRole('button', { name: 'Respaldar este equipo y cargar la copia del servidor' }).click();
+  const respaldoLocal = JSON.parse(readFileSync((await (await descargarConflicto).path())!, 'utf8'));
+  expect(respaldoLocal.sobre.formato).toBe('EVA-sobre-v1');
+  expect(JSON.stringify(respaldoLocal)).not.toContain('Edición local');
+  await expect(est.getByText('Se cargó la versión del servidor.')).toBeVisible();
+  await est.goto(`${url}#/mision/pitagoras`);
+  await expect(campo).toHaveValue('Evidencia ficticia desde otro equipo');
+
+  await est.goto(`${url}#/prueba/B`);
+  await expect(est.getByRole('button', { name: 'Comenzar la prueba' })).toBeDisabled();
+  await est.goto(`${url}#/prueba/A`);
+  await est.getByRole('button', { name: 'Comenzar la prueba' }).click();
+  await expect(est.getByText('Situación ficticia para pruebas automáticas.')).toBeVisible();
+  await expect(est.locator('[data-guia], iframe, video')).toHaveCount(0);
+  pruebas[0].estado = 'cerrada';
+  await est.evaluate(() => dispatchEvent(new Event('online')));
+  await expect(est.getByText('Situación ficticia para pruebas automáticas.')).toHaveCount(0);
+  pruebas[0].estado = 'habilitada';
+  await est.goto(`${url}#/prueba/B`);
   await est.goto(`${url}#/prueba/A`);
   await est.getByRole('button', { name: 'Comenzar la prueba' }).click();
   const respuestaCampo = est.getByLabel('1. Datos conocidos e incógnita', { exact: false });
@@ -163,12 +196,52 @@ test('modo real: acceso por rol, evidencia cifrada sin conexión, recuperación 
   await alterno.getByLabel('Archivo de clave privada').setInputFiles({
     name: 'ensayo.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(archivoDocente)),
   });
+  await alterno.getByLabel('Frase de paso').fill('frase incorrecta');
+  await alterno.getByRole('button', { name: 'Desbloquear', exact: true }).click();
+  await expect(alterno.getByText('La frase de paso no corresponde a este archivo de clave.')).toBeVisible();
   await alterno.getByLabel('Frase de paso').fill(FRASE);
   await alterno.getByRole('button', { name: 'Desbloquear', exact: true }).click();
   await irASeccion(alterno, 'Participantes');
   await expect(alterno.getByText('Servidor: 1 copia(s) cifrada(s) leída(s).')).toBeVisible();
   await alterno.getByRole('row').filter({ hasText: 'EV-01' }).getByRole('button', { name: 'Ver', exact: true }).click();
   await alterno.locator('summary').filter({ hasText: '1. Situación' }).click();
-  await expect(alterno.getByText('Evidencia ficticia sin conexión')).toBeVisible();
+  await expect(alterno.getByText('Evidencia ficticia desde otro equipo')).toBeVisible();
+  await irASeccion(alterno, 'Participantes');
+  const guardarArchivo = alterno.waitForEvent('download');
+  await alterno.getByRole('button', { name: 'Preparar recuperación' }).click();
+  const ruta = (await (await guardarArchivo).path())!;
+  const zona = alterno.locator('div.tarjeta').filter({ has: alterno.getByRole('heading', { name: 'Recuperación para EV-01' }) });
+  const codigoRecuperacion = (await zona.locator('p.mono').textContent())!.trim();
+  const archivo = readFileSync(ruta, 'utf8');
+  expect(archivo).not.toContain(codigoRecuperacion);
+  expect(archivo).not.toContain('Evidencia ficticia');
+  await alterno.getByRole('button', { name: 'Cerrar sesión docente' }).click();
+  await expect(alterno.getByRole('heading', { name: 'Acceso docente' })).toBeVisible();
+
+  claveEstudiante = 'credencial-ficticia-restablecida';
+  const limpio = await browser.newContext({ serviceWorkers: 'block' });
+  await fixture(limpio);
+  const recuperada = await limpio.newPage();
+  await recuperada.goto(`${url}#/mision/pitagoras`);
+  await ingresar(recuperada, claveEstudiante);
+  await expect(recuperada.getByText('La credencial actual no abre la copia anterior.', { exact: false })).toBeVisible();
+  await recuperada.getByText('Recuperar mi trabajo tras cambiar la credencial', { exact: true }).click();
+  await recuperada.getByLabel('Archivo de recuperación').setInputFiles({ name: 'recuperacion.json', mimeType: 'application/json', buffer: Buffer.from(archivo) });
+  await recuperada.getByLabel('Código de recuperación').fill('incorrecto');
+  await ingresar(recuperada, claveEstudiante);
+  await expect(recuperada.getByText('El archivo o el código de recuperación no corresponde a esta cuenta.')).toBeVisible();
+  await recuperada.getByLabel('Código de recuperación').fill(codigoRecuperacion);
+  await ingresar(recuperada, claveEstudiante);
+  await expect(recuperada.getByRole('textbox').first()).toHaveValue('Evidencia ficticia desde otro equipo');
+  await expect(recuperada.getByText('Copia cifrada sincronizada.')).toBeVisible({ timeout: 12_000 });
+  await limpio.close();
+
+  const nuevoEquipo = await browser.newContext({ serviceWorkers: 'block' });
+  await fixture(nuevoEquipo);
+  const nueva = await nuevoEquipo.newPage();
+  await nueva.goto(`${url}#/mision/pitagoras`);
+  await ingresar(nueva, claveEstudiante);
+  await expect(nueva.getByRole('textbox').first()).toHaveValue('Evidencia ficticia desde otro equipo');
+  await nuevoEquipo.close();
   await otro.close();
 });

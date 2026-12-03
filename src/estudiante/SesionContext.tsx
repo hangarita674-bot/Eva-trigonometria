@@ -19,7 +19,8 @@ import {
   actualizarControlReal, guardarEstado, leerEstado, leerRegistro, leerRegistroReal, solicitarPersistencia,
 } from '../datos/almacen';
 import { ColaGuardado } from '../datos/cola';
-import type { ArchivoRespaldo } from '../datos/respaldo';
+import { crearRespaldo, type ArchivoRespaldo } from '../datos/respaldo';
+import { abrirRecuperacion, ErrorRecuperacion, type Recuperacion } from '../datos/recuperacion';
 import {
   estadoInicial,
   migrarEstado,
@@ -62,9 +63,10 @@ interface Sesion {
 
 interface Ctx {
   sesion: Sesion | null;
-  entrar: (credencial: string, codigo?: string) => Promise<'ok' | 'credencial_invalida'>;
+  entrar: (credencial: string, codigo?: string, recuperacion?: Recuperacion) => Promise<'ok' | 'credencial_invalida'>;
   /** Respaldo traído de otro computador, a la espera de entrar con la credencial. */
   respaldoPendiente: ArchivoRespaldo | null;
+  respaldoDeRecuperacion: ArchivoRespaldo | null;
   prepararRespaldo: (archivo: ArchivoRespaldo) => Promise<string>;
   descartarRespaldo: () => void;
 }
@@ -97,6 +99,7 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
   const [estado, setEstado] = useState<EstadoParticipante | null>(null);
   const [guardado, setGuardado] = useState<EstadoGuardado>({ tipo: 'sin_cambios' });
   const [otraPestana, setOtraPestana] = useState(false);
+  const [respaldoDeRecuperacion, setRespaldoDeRecuperacion] = useState<ArchivoRespaldo | null>(null);
   const [respaldoPendiente, setRespaldoPendiente] = useState<ArchivoRespaldo | null>(null);
   // La clave de cifrado vive SOLO en memoria: no se escribe en ningún almacenamiento.
   const claveRef = useRef<CryptoKey | null>(null);
@@ -253,7 +256,8 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
   }, [cola, sincronizar, vaciar]);
 
   const entrar = useCallback(
-    async (credencial: string, codigo = '') => {
+    async (credencial: string, codigo = '', recuperacion?: Recuperacion) => {
+      setRespaldoDeRecuperacion(null);
       let clave: CryptoKey;
       let previo: EstadoParticipante | null = null;
       if (MODO === 'real') {
@@ -267,12 +271,22 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
           const [local, remoto] = await Promise.all([leerRegistroReal(acceso.id), leerCopiaRemota(codigo)]);
           const conservarLocal = local && (!remoto || (!local.sincronizado && local.envio !== remoto.envio));
           const mismoEnvio = remoto && remoto.envio === local?.envioIntentado;
-          const conflicto = Boolean(conservarLocal && !mismoEnvio && local.revision !== (remoto?.revision ?? 0));
+          let conflicto = Boolean(conservarLocal && !mismoEnvio && local.revision !== (remoto?.revision ?? 0));
           const sobre = conservarLocal ? local.paraEstudiante : remoto?.cifrado.estudiante;
           try {
             previo = sobre ? migrarEstado(await descifrarJSON<EstadoParticipante>(acceso.clave, sobre)) : null;
           } catch {
-            throw new Error('La credencial actual no abre la copia cifrada anterior. Pide al docente que recupere tu respaldo.');
+            if (!recuperacion) {
+              throw new ErrorRecuperacion('La credencial actual no abre la copia anterior. Usa la recuperación que prepare tu docente.', !!local);
+            }
+          }
+          if (recuperacion) {
+            if (previo) throw new Error('Tu credencial ya abre el trabajo actual. Entra sin cargar un archivo de recuperación.');
+            previo = await abrirRecuperacion(recuperacion, acceso.id, codigo, remoto?.envio ?? null);
+            if (conservarLocal && local.actualizado > previo.actualizado) {
+              throw new ErrorRecuperacion('Este equipo tiene una copia local más reciente. Descárgala y pide al docente que la use para la recuperación.', true);
+            }
+            conflicto = false;
           }
           if (previo && (previo.codigo !== codigo || previo.modo !== 'real')) throw new Error('La copia cifrada no corresponde a esta cuenta.');
           clave = acceso.clave;
@@ -280,6 +294,9 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
           setCuenta(acceso.id);
           setSincronizacion(conflicto ? 'conflicto' : 'pendiente');
         } catch (e) {
+          if (e instanceof ErrorRecuperacion && e.tieneCopiaLocal) {
+            setRespaldoDeRecuperacion(await crearRespaldo(codigo, acceso.id).catch(() => null));
+          }
           liberar?.();
           await cerrarAcceso();
           throw e;
@@ -422,13 +439,14 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
     () => ({
       entrar,
       respaldoPendiente,
+      respaldoDeRecuperacion,
       prepararRespaldo,
       descartarRespaldo: () => setRespaldoPendiente(null),
       sesion: estado
         ? { estado, cuenta, sincronizacion, claveBorrador, usarCopiaServidor, guardado, otraPestana, actualizar, registrarEvento, guardarAhora: vaciar, salir, leerRespaldoPropio, reemplazarEstado }
         : null,
     }),
-    [entrar, respaldoPendiente, prepararRespaldo, estado, cuenta, sincronizacion, claveBorrador, usarCopiaServidor, guardado, otraPestana, actualizar, registrarEvento, vaciar, salir, leerRespaldoPropio, reemplazarEstado],
+    [entrar, respaldoPendiente, respaldoDeRecuperacion, prepararRespaldo, estado, cuenta, sincronizacion, claveBorrador, usarCopiaServidor, guardado, otraPestana, actualizar, registrarEvento, vaciar, salir, leerRespaldoPropio, reemplazarEstado],
   );
 
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;

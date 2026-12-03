@@ -32,19 +32,19 @@ export async function enviarCopia(registro: RegistroSincronizable, version: stri
 
 export async function listarParticipantesDocente() {
   const eva = (await clienteEva()).schema('eva');
-  const { data: lista, error } = await eva.from('participantes').select('codigo,activo').order('codigo');
+  const { data: lista, error } = await eva.from('participantes').select('codigo,activo,user_id').order('codigo');
   if (error) throw new Error('No se pudo leer la lista de participantes.');
-  return lista as { codigo: string; activo: boolean }[];
+  return lista as { codigo: string; activo: boolean; user_id: string | null }[];
 }
 
 // Consultar páginas pequeñas para acotar la memoria aun con croquis grandes.
 export async function* leerCopiasDocente() {
   const eva = (await clienteEva()).schema('eva');
   for (let desde = 0; ; desde += 5) {
-    const { data, error } = await eva.from('evidencias_formativas').select('codigo,cifrado')
+    const { data, error } = await eva.from('evidencias_formativas').select('codigo,envio,cifrado')
       .eq('mision', 'sesion').order('codigo').range(desde, desde + 4);
     if (error) throw new Error('No se pudieron leer las evidencias del servidor.');
-    yield* data as Pick<CopiaRemota, 'codigo' | 'cifrado'>[];
+    yield* data as Pick<CopiaRemota, 'codigo' | 'envio' | 'cifrado'>[];
     if (data.length < 5) return;
   }
 }

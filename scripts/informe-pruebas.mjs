@@ -1,54 +1,70 @@
-// Genera docs/resultados-pruebas.md a partir de los informes JSON reales de
-// Vitest (resultados/unitarias.json) y Playwright (resultados/navegador.json).
+// Genera el informe a partir de los JSON de Vitest y Playwright.
 import { readFileSync, writeFileSync } from 'node:fs';
+import { relative } from 'node:path';
 
-const u = JSON.parse(readFileSync('resultados/unitarias.json', 'utf8'));
-const e = JSON.parse(readFileSync('resultados/navegador.json', 'utf8'));
-const fecha = new Date().toLocaleString('es-CO', { timeZone: 'America/Bogota', dateStyle: 'long', timeStyle: 'short' });
+const leer = (ruta) => JSON.parse(readFileSync(ruta, 'utf8'));
+const u = leer('resultados/unitarias.json');
+const e = leer('resultados/navegador.json');
+const fecha = new Date(e.stats?.startTime ?? Date.now()).toLocaleString('es-CO', { timeZone: 'America/Bogota', dateStyle: 'long', timeStyle: 'short' });
 
-const lineas = [];
-lineas.push('# Resultados de las pruebas automatizadas', '');
-lineas.push(`Ejecución: ${fecha} (hora de Bogotá). Generado por \`scripts/informe-pruebas.mjs\` a partir de los informes de Vitest y Playwright: no se edita a mano.`, '');
-
-const uTot = u.numTotalTests, uOk = u.numPassedTests, uFail = u.numFailedTests;
 const casos = [];
-const recorrer = (suite, ruta = []) => {
-  for (const s of suite.suites ?? []) recorrer(s, [...ruta, s.title]);
-  for (const sp of suite.specs ?? []) {
-    for (const t of sp.tests ?? []) {
-      const r = t.results?.at(-1) ?? {};
-      const notas = (t.annotations ?? []).filter((a) => a.type === 'resultado').map((a) => a.description);
-      casos.push({ archivo: sp.file, titulo: sp.title, estado: r.status ?? t.status, ms: r.duration ?? 0, notas });
+function recorrer(suite) {
+  for (const hijo of suite.suites ?? []) recorrer(hijo);
+  for (const caso of suite.specs ?? []) {
+    for (const prueba of caso.tests ?? []) {
+      const resultado = prueba.results?.at(-1);
+      const estado = resultado?.status ?? prueba.outcome ?? 'no ejecutada';
+      const notas = (prueba.annotations ?? [])
+        .filter((a) => a.type === 'skip' || a.type === 'resultado')
+        .map((a) => a.description).filter(Boolean);
+      casos.push({ archivo: caso.file, titulo: caso.title, estado, segundos: (resultado?.duration ?? 0) / 1000, notas });
     }
   }
-};
-for (const s of e.suites) recorrer(s);
-const eOk = casos.filter((c) => c.estado === 'passed').length;
-const eFail = casos.filter((c) => c.estado !== 'passed' && c.estado !== 'skipped').length;
-
-lineas.push('## Resumen', '');
-lineas.push('| Tipo | Pruebas | Correctas | Fallidas |', '|---|---|---|---|');
-lineas.push(`| Unitarias y de contenido (Vitest) | ${uTot} | ${uOk} | ${uFail} |`);
-lineas.push(`| En navegador Chrome (Playwright) | ${casos.length} | ${eOk} | ${eFail} |`, '');
-
-lineas.push('## Pruebas en navegador', '');
-lineas.push('| Archivo | Prueba | Resultado | Duración |', '|---|---|---|---|');
-for (const c of casos) {
-  lineas.push(`| ${c.archivo} | ${c.titulo}${c.notas.length ? ` (observado: ${c.notas.join('; ')})` : ''} | ${c.estado === 'passed' ? 'Correcta' : c.estado} | ${(c.ms / 1000).toFixed(1)} s |`);
 }
-lineas.push('');
-lineas.push('## Pruebas unitarias y de contenido', '');
-lineas.push('| Archivo | Pruebas | Correctas |', '|---|---|---|');
-for (const f of u.testResults) {
-  const n = f.assertionResults.length;
-  const ok = f.assertionResults.filter((a) => a.status === 'passed').length;
-  lineas.push(`| ${f.name.split('/app/')[1] ?? f.name} | ${n} | ${ok} |`);
-}
-lineas.push('');
-lineas.push('## Condiciones y límites de estas pruebas', '');
-lineas.push('- Navegador: Google Chrome en Linux, en el entorno de desarrollo. **No** se probó en los computadores del colegio.');
-lineas.push('- El entorno no tiene acceso a YouTube ni a geogebra.org. GeoGebra se sirvió desde su paquete oficial (Math Apps 5.4.916.2) con el mismo código que en producción. El reproductor de YouTube se reemplazó por una página que lo indica: **la reproducción del video real no se probó**.');
-lineas.push('- Datos: exclusivamente ficticios (credenciales de demostración).');
-lineas.push('- Los tiempos por parte (15 a 25 min) son estimaciones de diseño. Las pruebas automáticas no los miden; se validan en el pilotaje.');
-writeFileSync('docs/resultados-pruebas.md', lineas.join('\n') + '\n');
-console.log(`Unitarias ${uOk}/${uTot} · Navegador ${eOk}/${casos.length}`);
+for (const suite of e.suites ?? []) recorrer(suite);
+
+const estadisticas = (estados) => ({
+  correctas: estados.filter((x) => x === 'passed').length,
+  omitidas: estados.filter((x) => ['pending', 'skipped', 'todo', 'no ejecutada'].includes(x)).length,
+  fallidas: estados.filter((x) => !['passed', 'pending', 'skipped', 'todo', 'no ejecutada'].includes(x)).length,
+});
+const estadosVitest = (f) => f.assertionResults.map((p) => p.status);
+const unitarias = estadisticas(u.testResults.flatMap(estadosVitest));
+const navegador = estadisticas(casos.map((c) => c.estado));
+const marcasEjecutadas = u.testResults.flatMap((f) => f.assertionResults)
+  .filter((p) => p.ancestorTitles?.some((t) => t.startsWith('separación entre actividades formativas')))
+  .filter((p) => !['skipped', 'pending', 'todo'].includes(p.status)).length;
+const fila = ({ correctas, omitidas, fallidas }) =>
+  `${correctas + omitidas + fallidas} | ${correctas} | ${omitidas} | ${fallidas}`;
+const resultado = (estado) => ({ passed: 'Correcta', skipped: 'Omitida', failed: 'Fallida', timedOut: 'Tiempo agotado', interrupted: 'Interrumpida' })[estado] ?? estado;
+const errorDeSuite = (u.numFailedTestSuites ?? 0) > 0 || (e.errors?.length ?? 0) > 0;
+
+const lineas = [
+  '# Resultados de las pruebas automatizadas', '',
+  `Ejecución del ${fecha} (hora de Bogotá). Se usa exclusivamente material ficticio.`, '',
+  '## Resumen', '',
+  '| Tipo | Pruebas registradas | Correctas | Omitidas | Fallidas |',
+  '|---|---:|---:|---:|---:|',
+  `| Unitarias, contenido y SQL | ${fila(unitarias)} |`,
+  `| Chromium | ${fila(navegador)} |`, '',
+  `Comprobaciones con marcas custodiadas ejecutadas: ${marcasEjecutadas}. Consulta el archivo de custodia usado para distinguir un ensayo sintético de las marcas oficiales.`,
+  ...(errorDeSuite ? ['', 'Al menos un archivo o ejecutor informó un error. Consulta la salida de los comandos.'] : []), '',
+  '## Navegador', '',
+  '| Archivo | Prueba | Resultado | Duración |',
+  '|---|---|---|---:|',
+  ...casos.map((c) => `| ${c.archivo} | ${c.titulo}${c.notas.length ? ` (${c.notas.join(', ')})` : ''} | ${resultado(c.estado)} | ${c.segundos.toFixed(1)} s |`), '',
+  '## Unitarias, contenido y SQL', '',
+  '| Archivo | Pruebas registradas | Correctas | Omitidas | Fallidas |',
+  '|---|---:|---:|---:|---:|',
+  ...u.testResults.map((f) => `| ${relative(process.cwd(), f.name)} | ${fila(estadisticas(estadosVitest(f)))} |`), '',
+  '## Alcance', '',
+  '- Se comprueban cálculos de las cinco misiones, cinco ejercicios progresivos por misión, unidades, redondeo y mensajes ante errores. Se conservan los criterios de A/B y la rúbrica de 48 puntos.',
+  '- SQL ejecuta las migraciones contra PostgreSQL local (PGlite). La prueba de interfaz en modo real usa una API de ensayo. La validación previa con Supabase Free alojado está documentada en el PR #1.',
+  `- GeoGebra: ${process.env.GGB_PAQUETE ? 'paquete local configurado en esta ejecución' : 'el paquete local no se configuró para esta ejecución'}. En las pruebas el video externo se sustituye por un reproductor de ensayo.`,
+  '- Quedan pendientes la separación con las marcas oficiales si no se suministraron, la revisión didáctica de las misiones 2 a 5 y el pilotaje en los equipos del colegio.',
+  '- Estas pruebas verifican el funcionamiento de la plataforma. El aprendizaje y los tiempos de trabajo reales se estudian durante el pilotaje.', '',
+];
+
+writeFileSync('docs/resultados-pruebas.md', lineas.join('\n'));
+console.log(`Unitarias: ${unitarias.correctas} correctas, ${unitarias.omitidas} omitidas, ${unitarias.fallidas} fallidas.`);
+console.log(`Navegador: ${navegador.correctas} correctas, ${navegador.omitidas} omitidas, ${navegador.fallidas} fallidas.`);

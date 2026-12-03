@@ -1,0 +1,53 @@
+name: Pruebas del pull request
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pruebas-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      VITE_EVA_MODO: demo
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Ejecutar pruebas unitarias y SQL
+        run: npm test
+      - name: Instalar Chromium y sus dependencias
+        run: npx playwright install --with-deps chromium
+      - name: Preparar GeoGebra y las vistas responsivas
+        run: |
+          archivo=$(npm pack --silent --pack-destination "$RUNNER_TEMP" node-geogebra@1.3.2)
+          mkdir -p "$RUNNER_TEMP/geogebra" "$RUNNER_TEMP/eva-capturas"
+          tar -xzf "$RUNNER_TEMP/$archivo" -C "$RUNNER_TEMP/geogebra"
+          ruta="$RUNNER_TEMP/geogebra/package/geogebra-math-apps-bundle/GeoGebra"
+          test -f "$ruta/deployggb.js"
+          {
+            printf 'GGB_PAQUETE=%s\n' "$ruta"
+            printf 'CAPTURAS=%s\n' "$RUNNER_TEMP/eva-capturas"
+          } >> "$GITHUB_ENV"
+      - name: Ejecutar pruebas en navegador
+        run: npm run test:e2e
+      - name: Alcance de las comprobaciones
+        if: always()
+        run: |
+          {
+            echo 'Las pruebas de separación con marcas oficiales se omiten en este workflow.'
+            echo 'El ensayo reservado se ejecuta fuera de GitHub. Los pasos no ejecutados aparecen como omitidos en Actions.'
+          } >> "$GITHUB_STEP_SUMMARY"

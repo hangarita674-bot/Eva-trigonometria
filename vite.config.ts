@@ -8,20 +8,29 @@ export default defineConfig(({ mode, command }) => {
     const env = loadEnv(mode, process.cwd(), 'VITE_');
     const publica = env.VITE_EVA_CLAVE_PUBLICA;
     const claveAPI = env.VITE_SUPABASE_PUBLISHABLE_KEY || env.VITE_SUPABASE_ANON_KEY;
+    const url = env.VITE_SUPABASE_URL;
+    if (url) {
+      const endpoint = new URL(url);
+      const esLocal = ['127.0.0.1', 'localhost', '[::1]'].includes(endpoint.hostname);
+      if ((endpoint.protocol !== 'https:' && !(esLocal && endpoint.protocol === 'http:')) ||
+          endpoint.username || endpoint.password || endpoint.search || endpoint.hash || endpoint.pathname !== '/') {
+        throw new Error('VITE_SUPABASE_URL debe ser el origen HTTPS del proyecto, sin credenciales.');
+      }
+    }
     if (publica) {
       const jwk = JSON.parse(publica);
       if (jwk.kty !== 'RSA' || !jwk.n || !jwk.e || ['d', 'p', 'q', 'dp', 'dq', 'qi', 'oth'].some((campo) => campo in jwk)) {
         throw new Error('VITE_EVA_CLAVE_PUBLICA debe contener solo una clave pública RSA.');
       }
     }
-    if (claveAPI) {
+    for (const valor of [env.VITE_SUPABASE_PUBLISHABLE_KEY, env.VITE_SUPABASE_ANON_KEY].filter(Boolean)) {
       let anon = false;
       try {
-        anon = JSON.parse(Buffer.from(claveAPI.split('.')[1], 'base64url').toString()).role === 'anon';
+        anon = JSON.parse(Buffer.from(valor.split('.')[1], 'base64url').toString()).role === 'anon';
       } catch {
         // Las claves publicables nuevas no son JWT.
       }
-      if (!/^sb_publishable_[A-Za-z0-9_-]+$/.test(claveAPI) && !anon) {
+      if (!/^sb_publishable_[A-Za-z0-9_-]+$/.test(valor) && !anon) {
         throw new Error('Utiliza una clave publicable de Supabase o una clave anon de compatibilidad.');
       }
     }

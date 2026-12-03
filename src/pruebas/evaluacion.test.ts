@@ -71,6 +71,7 @@ describe('resultados descriptivos', () => {
   it('el total es la suma de 16 celdas (0–48)', () => {
     expect(totalIntento('a1', calif)).toEqual({ total: 16, calificadas: 16, confirmadas: 16 });
     expect(totalIntento('b2', calif).total).toBe(24);
+    expect(totalIntento('max', llenar('max', () => 3))).toEqual({ total: 48, calificadas: 16, confirmadas: 16 });
   });
   it('compara solo pares completos y confirmados', () => {
     const c = compararPrePost(intentos, calif);

@@ -27,10 +27,17 @@ dist-ssr
 *.evakey.json
 eva-privada-*.json
 datos-reales/
-respaldo-TA-*.json
+respaldo-*.json
+recuperacion-*.json
+actividades-formativas-*.json
+eva-resultados-pruebas-*.csv
+bitacora-ibd-*.json
 test-results/
 playwright-report/
 resultados/
 
 # Instrumentos reservados (pruebas A y B): nunca en el repositorio público
 .reservado/
+
+# Estado local de Supabase CLI
+supabase/.temp/

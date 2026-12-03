@@ -1,4 +1,4 @@
-import { clienteEva } from './index';
+import { clienteEva, terminarSesionEva } from './index';
 import { aBase64, derivarClaveAES } from '../seguridad/cripto';
 
 export async function iniciarAcceso(correo: string, credencial: string) {
@@ -12,9 +12,7 @@ export async function iniciarAcceso(correo: string, credencial: string) {
 }
 
 export async function cerrarAcceso() {
-  const sb = await clienteEva();
-  // El cliente no conserva tokens en el disco. Limpiarlos también sin conexión.
-  await sb.auth.signOut({ scope: 'local' });
+  await terminarSesionEva();
 }
 
 export async function verificarDocente() {

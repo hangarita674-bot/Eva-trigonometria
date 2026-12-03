@@ -7,6 +7,7 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
+  CAMPOS_PROBLEMA,
   ErrorServicio,
   type Calificacion,
   type CambioCalificacion,
@@ -73,7 +74,7 @@ export class ServicioPruebasSupabase implements ServicioPruebas {
       segundosActivos: d.intento.segundos_activos,
       prueba: { id: d.prueba.id, nombre: d.prueba.nombre, duracionMin: d.prueba.duracion_min, instrucciones: d.prueba.instrucciones },
       problemas: d.problemas ?? [],
-      respuestas: (d.respuestas ?? []).map((r: Fila) => ({ numero: r.numero, campos: r.campos, croquis: r.croquis, version: r.version })),
+      respuestas: (d.respuestas ?? []).map((r: Fila) => aRespuesta(r)),
       ficticia: false,
     };
   }
@@ -121,7 +122,7 @@ export class ServicioPruebasSupabase implements ServicioPruebas {
     return {
       intento,
       problemas: problemas.map((p) => ({ numero: p.numero, titulo: p.titulo, enunciado: p.enunciado })),
-      respuestas: respuestas.map((r) => ({ numero: r.numero, campos: r.campos, croquis: r.croquis, version: r.version })),
+      respuestas: respuestas.map((r) => aRespuesta(r)),
       referencias: Object.fromEntries(sol.map((s) => [s.numero, s.referencia])),
     };
   }
@@ -200,6 +201,19 @@ export class ServicioPruebasSupabase implements ServicioPruebas {
       cambiadoEn: h.cambiado_en,
     }));
   }
+}
+
+// Los registros anteriores a la validación SQL pueden venir de clientes antiguos.
+function aRespuesta(r: Fila): RespuestaProblema {
+  return {
+    numero: r.numero,
+    campos: Object.fromEntries(CAMPOS_PROBLEMA.flatMap(({ id }) => {
+      const valor = r.campos?.[id];
+      return typeof valor === 'string' ? [[id, valor]] : [];
+    })),
+    croquis: typeof r.croquis === 'string' && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(r.croquis) ? r.croquis : null,
+    version: r.version,
+  };
 }
 
 function aIntento(i: Fila): IntentoDocente {

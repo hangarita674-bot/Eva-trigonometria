@@ -7,7 +7,7 @@ En modo real la Guía usa las pistas programadas de las misiones. El docente pue
 El diseño opcional de 0.4 que se describe a continuación queda como antecedente. EVA 0.5 no requiere desplegar esa función ni configurar una clave de IA.
 
 
-Estado actual: **modo demostración**. Las respuestas son textos programados en la plataforma y se rotulan «Simulación programada · no es IA». La plataforma no se conecta con ningún proveedor de IA hasta que se cumplan los pasos de activación descritos al final.
+En la demostración, las pistas se rotulan «Simulación programada · no es IA». La sección que sigue documenta un diseño histórico. Su activación requeriría una decisión posterior, porque el proveedor externo puede generar costos. EVA 0.5 usa solo pistas programadas.
 
 ## Qué hace y qué no hace
 

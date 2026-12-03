@@ -4,7 +4,7 @@
  * (PGlite, Postgres 17 compilado a WebAssembly) con datos ficticios.
  * Simula los roles de Supabase: «authenticated» y el usuario de auth.uid().
  */
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -43,9 +43,9 @@ beforeAll(async () => {
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
     grant usage on schema auth to authenticated, anon; grant execute on function auth.uid() to authenticated, anon;
   `);
-  await db.exec(readFileSync('supabase/migrations/0001_eva_pruebas.sql', 'utf8'));
-  await db.exec(readFileSync('supabase/migrations/0002_guia_matematica.sql', 'utf8'));
-  await db.exec(readFileSync('supabase/migrations/0003_eva_05.sql', 'utf8'));
+  for (const archivo of readdirSync('supabase/migrations').filter((x) => x.endsWith('.sql')).sort()) {
+    await db.exec(readFileSync(`supabase/migrations/${archivo}`, 'utf8'));
+  }
   // Datos ficticios (los enunciados aquí NO son los instrumentos)
   await db.exec(`
     insert into auth.users values ('${DOCENTE}'), ('${DOCENTE2}'), ('${EST1}'), ('${EST2}'), ('${AJENO}');
@@ -117,6 +117,12 @@ describe('respuestas y entrega', () => {
     expect(v2).toBe(2);
     expect(await falla(EST1, `select eva.guardar_respuesta($1, 1::smallint, '{}'::jsonb, null, 1, 200)`, [intento1])).toContain('conflicto_version');
   });
+  it('rechaza campos no textuales y campos fuera de la rúbrica de respuesta', async () => {
+    for (const invalido of [{ resultado: { un: 'objeto' } }, { extra: 'texto' }]) {
+      const sql = `select eva.guardar_respuesta($1, 2::smallint, $2::jsonb, null, 0, 10)`;
+      expect(await falla(EST1, sql, [intento1, JSON.stringify(invalido)])).toContain('respuestas_prueba_campos_texto');
+    }
+  });
   it('un participante no puede escribir ni leer las respuestas de otro', async () => {
     expect(await falla(EST2, `select eva.guardar_respuesta($1, 1::smallint, '{}'::jsonb, null, 2, 10)`, [intento1])).toContain('acceso_denegado');
     expect(await como(EST2, `select * from eva.respuestas_prueba where intento_id = $1`, [intento1])).toEqual([]);
@@ -185,6 +191,10 @@ describe('sincronización formativa', () => {
     expect(await falla(EST1, guardar, [0, envio2, datos])).toContain('conflicto_evidencia');
     expect(await como(EST1, guardar, [1, envio2, datos])).toEqual([{ revision: 2 }]);
     expect(await como(EST2, `select codigo from eva.evidencias_formativas`)).toEqual([]);
+    expect(await como(EST2, `select cifrado from eva.evidencias_formativas where codigo = 'DEMO-01'`)).toEqual([]);
+    expect(await falla(EST2, `update eva.evidencias_formativas set revision=7 where codigo='DEMO-01'`)).toMatch(/permission denied/);
+    expect(await falla(EST2, `delete from eva.evidencias_formativas where codigo='DEMO-01'`)).toMatch(/permission denied/);
+    expect(await falla(EST1, guardar, [2, envio1, JSON.stringify({ ...JSON.parse(datos), texto: 'en claro' })])).toContain('evidencias_sesion_sobres');
     expect(await como(EST1, `select codigo, revision from eva.evidencias_formativas`)).toEqual([{ codigo: 'DEMO-01', revision: 2 }]);
     expect(await como(DOCENTE, `select codigo, revision from eva.evidencias_formativas`)).toEqual([{ codigo: 'DEMO-01', revision: 2 }]);
     expect(await falla(EST1, `update eva.evidencias_formativas set revision = 99`)).toMatch(/permission denied/);
@@ -211,5 +221,32 @@ describe('Guía programada', () => {
     expect(await como(EST2, "select eva.usar_guia('senos', 3) r")).toEqual([{ r: 'nivel' }]);
     expect(await como(EST2, "select eva.usar_guia('senos', 2) r")).toEqual([{ r: 'ok' }]);
     expect(await como(EST2, "select eva.autorizar_guia('senos', 99) r")).toEqual([{ r: 'limite' }]);
+  });
+});
+
+describe('postest y bitácora', () => {
+  it('con B habilitada no entrega A ni sus soluciones y conserva ambas cerradas al final', async () => {
+    await db.exec(`insert into eva.problemas_reservados
+      select 'B', numero, contenido, 'Ejemplo B', 'Enunciado ficticio B'
+      from eva.problemas_reservados where prueba_id='A' and numero<>1`);
+    await como(DOCENTE, "select eva.cambiar_estado_prueba('B','habilitada')");
+    try {
+      const [r] = await como<{ prueba: { problemas: unknown[] } }>(EST2, "select eva.obtener_prueba('B') prueba");
+      expect(r.prueba.problemas).toHaveLength(4);
+      expect(JSON.stringify(r)).not.toMatch(/ENUNCIADO-FICTICIO-A|SOLUCION-FICTICIA/);
+      expect(await falla(EST2, "select eva.obtener_prueba('A')")).toContain('prueba_no_habilitada');
+      expect(await como(EST2, "select referencia from eva.solucionarios where prueba_id='B'")).toEqual([]);
+    } finally {
+      await como(DOCENTE, "select eva.cambiar_estado_prueba('B','cerrada')");
+    }
+    expect(await como(DOCENTE, "select estado from eva.pruebas order by id")).toEqual([{ estado: 'cerrada' }, { estado: 'cerrada' }]);
+  });
+
+  it('la bitácora conserva el autor autenticado y las entradas previas', async () => {
+    expect(await falla(EST1, "insert into eva.bitacora(ciclo,tipo,descripcion) values ('antes','ajuste','sin acceso')")).toMatch(/row-level security/);
+    expect(await falla(DOCENTE, "insert into eva.bitacora(ciclo,tipo,descripcion,autor) values ('antes','ajuste','sin acceso',$1)", [DOCENTE2])).toMatch(/permission denied/);
+    const filas = await como(DOCENTE, "insert into eva.bitacora(ciclo,tipo,descripcion) values ('antes','ajuste','Ensayo ficticio') returning autor");
+    expect(filas).toEqual([{ autor: DOCENTE }]);
+    expect(await falla(DOCENTE, "update eva.bitacora set descripcion='alterada'")).toMatch(/permission denied/);
   });
 });

@@ -54,6 +54,38 @@ function Prueba({ id }: { id: IdPrueba }) {
       .catch((e) => setError(e instanceof ErrorServicio ? MENSAJE_ERROR[e.codigo] : String(e)));
   }, [id]);
 
+  useEffect(() => {
+    if (!abierta || abierta.ficticia) return;
+    let vigente = true;
+    const consultar = async () => {
+      try {
+        const pruebas = await (await servicioPruebas()).listarPruebas();
+        const actual = pruebas.find((p) => p.id === id);
+        if (vigente && actual?.estado !== 'habilitada') {
+          setAbierta(null);
+          setInfo(actual ?? null);
+          setError(MENSAJE_ERROR[actual ? 'prueba_no_habilitada' : 'acceso_denegado']);
+        }
+      } catch (e) {
+        if (vigente && e instanceof ErrorServicio && e.codigo === 'acceso_denegado') {
+          setAbierta(null);
+          setInfo(null);
+          setError(MENSAJE_ERROR.acceso_denegado);
+        }
+      }
+    };
+    const alVolver = () => { if (!document.hidden) void consultar(); };
+    const periodo = window.setInterval(alVolver, 15_000);
+    document.addEventListener('visibilitychange', alVolver);
+    window.addEventListener('online', alVolver);
+    return () => {
+      vigente = false;
+      window.clearInterval(periodo);
+      document.removeEventListener('visibilitychange', alVolver);
+      window.removeEventListener('online', alVolver);
+    };
+  }, [abierta, id]);
+
   const comenzar = async () => {
     setError(null);
     setAbriendo(true);
