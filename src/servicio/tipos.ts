@@ -101,6 +101,7 @@ export type CodigoError =
   | 'intento_cerrado'
   | 'conflicto_version'
   | 'otra_prueba_habilitada'
+  | 'instrumento_incompleto'
   | 'sin_conexion'
   | 'desconocido';
 
@@ -140,6 +141,7 @@ export const MENSAJE_ERROR: Record<CodigoError, string> = {
   intento_cerrado: 'Ya entregaste esta prueba. No se puede modificar.',
   conflicto_version: 'Esta prueba se modificó en otra pestaña o equipo. Recarga para continuar con la versión más reciente.',
   otra_prueba_habilitada: 'La otra prueba está habilitada. Ciérrala antes de habilitar esta.',
+  instrumento_incompleto: 'Carga los cuatro problemas del instrumento reservado antes de habilitar la prueba.',
   sin_conexion: 'No hay conexión con el servidor. Tus respuestas quedan en este equipo y se enviarán al volver la conexión.',
   desconocido: 'Ocurrió un error inesperado. Avisa al docente.',
 };

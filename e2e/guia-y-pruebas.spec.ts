@@ -133,6 +133,15 @@ test('pruebas A/B: sin Guía ni recursos; habilitar, responder, recargar, entreg
   expect(csv).toContain(codigo);
   await page.getByRole('button', { name: 'Cerrar A' }).click();
   await expect(page.locator('[data-estado-prueba="A"]')).toHaveText('Cerrada');
+  await page.getByRole('button', { name: 'Habilitar B' }).click();
+  await expect(page.locator('[data-estado-prueba="B"]')).toHaveText('Habilitada');
+  await est.goto('./#/prueba/B');
+  await est.getByRole('button', { name: 'Comenzar la prueba' }).click();
+  await expect(est.getByText(/ejemplos ficticios, no las pruebas A y B/)).toBeVisible();
+  await expect(est.locator('[data-guia], iframe, video, [data-estado-geogebra]')).toHaveCount(0);
+  await expect(est.getByRole('button', { name: /pista/i })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Cerrar B' }).click();
+  await expect(page.locator('[data-estado-prueba="B"]')).toHaveText('Cerrada');
 });
 
 test('panel docente: menú lateral, bitácora IBD y configuración de la Guía', async ({ page }) => {
@@ -154,4 +163,9 @@ test('panel docente: menú lateral, bitácora IBD y configuración de la Guía',
   await expect(page.getByRole('heading', { name: 'Solucionario de las misiones (uso docente)' })).toBeVisible();
   await irASeccion(page, 'Configuración');
   await expect(page.getByText('Simulación programada (no es IA)')).toBeVisible();
+  const descarga = page.waitForEvent('download');
+  await page.getByRole('button', { name: /Descargar respaldo del panel/ }).click();
+  const respaldo = JSON.parse(readFileSync((await (await descarga).path())!, 'utf8').replace(/^\uFEFF/, ''));
+  expect(respaldo.modo).toBe('demo');
+  expect(respaldo.bitacora[0].descripcion).toBe('Entrada ficticia de prueba técnica');
 });

@@ -1,12 +1,13 @@
 /**
- * Servicio de pruebas sobre Supabase (modo real, desactivado hasta validar).
+ * Servicio de pruebas sobre Supabase (modo real).
  * Solo usa la URL del proyecto y la clave «anon» (pública por diseño en
  * Supabase): la seguridad la imponen las reglas de fila y las funciones de
- * supabase/migrations/0001_eva_pruebas.sql. Nunca se usa la clave
+ * las migraciones SQL de Supabase. Nunca se usa la clave
  * «service_role» en el navegador.
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
+  CAMPOS_PROBLEMA,
   ErrorServicio,
   type Calificacion,
   type CambioCalificacion,
@@ -24,7 +25,7 @@ import {
 /** Traduce los errores de PostgreSQL/PostgREST a códigos de la interfaz. */
 export function traducirError(e: { message?: string; code?: string } | null): ErrorServicio {
   const m = e?.message ?? '';
-  for (const c of ['acceso_denegado', 'prueba_no_habilitada', 'intento_cerrado', 'conflicto_version', 'otra_prueba_habilitada'] as const) {
+  for (const c of ['acceso_denegado', 'prueba_no_habilitada', 'intento_cerrado', 'conflicto_version', 'otra_prueba_habilitada', 'instrumento_incompleto'] as const) {
     if (m.includes(c)) return new ErrorServicio(c);
   }
   if (/Failed to fetch|NetworkError|network/i.test(m)) return new ErrorServicio('sin_conexion');
@@ -73,7 +74,7 @@ export class ServicioPruebasSupabase implements ServicioPruebas {
       segundosActivos: d.intento.segundos_activos,
       prueba: { id: d.prueba.id, nombre: d.prueba.nombre, duracionMin: d.prueba.duracion_min, instrucciones: d.prueba.instrucciones },
       problemas: d.problemas ?? [],
-      respuestas: (d.respuestas ?? []).map((r: Fila) => ({ numero: r.numero, campos: r.campos, croquis: r.croquis, version: r.version })),
+      respuestas: (d.respuestas ?? []).map((r: Fila) => aRespuesta(r)),
       ficticia: false,
     };
   }
@@ -121,7 +122,7 @@ export class ServicioPruebasSupabase implements ServicioPruebas {
     return {
       intento,
       problemas: problemas.map((p) => ({ numero: p.numero, titulo: p.titulo, enunciado: p.enunciado })),
-      respuestas: respuestas.map((r) => ({ numero: r.numero, campos: r.campos, croquis: r.croquis, version: r.version })),
+      respuestas: respuestas.map((r) => aRespuesta(r)),
       referencias: Object.fromEntries(sol.map((s) => [s.numero, s.referencia])),
     };
   }
@@ -200,6 +201,19 @@ export class ServicioPruebasSupabase implements ServicioPruebas {
       cambiadoEn: h.cambiado_en,
     }));
   }
+}
+
+// Los registros anteriores a la validación SQL pueden venir de clientes antiguos.
+function aRespuesta(r: Fila): RespuestaProblema {
+  return {
+    numero: r.numero,
+    campos: Object.fromEntries(CAMPOS_PROBLEMA.flatMap(({ id }) => {
+      const valor = r.campos?.[id];
+      return typeof valor === 'string' ? [[id, valor]] : [];
+    })),
+    croquis: typeof r.croquis === 'string' && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(r.croquis) ? r.croquis : null,
+    version: r.version,
+  };
 }
 
 function aIntento(i: Fila): IntentoDocente {

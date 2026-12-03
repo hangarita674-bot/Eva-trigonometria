@@ -9,11 +9,18 @@ import {
   type ReactNode,
 } from 'react';
 import { MODO, VERSION_EVA } from '../config';
+import { accesoEstudiante, cerrarAcceso } from '../servicio/acceso';
+import { enviarCopia, leerCopiaRemota } from '../servicio/evidencias';
+import type { ClavePublicaInvestigador } from '../seguridad/cripto';
+import type { ModalidadAyuda } from '../datos/tipos';
 import { obtenerClavePublica, obtenerRegistros } from '../datos/proveedores';
 import { importarRegistroDemo } from '../demo/demo';
-import { guardarEstado, leerEstado, leerRegistro, solicitarPersistencia } from '../datos/almacen';
+import {
+  actualizarControlReal, guardarEstado, leerEstado, leerRegistro, leerRegistroReal, solicitarPersistencia,
+} from '../datos/almacen';
 import { ColaGuardado } from '../datos/cola';
-import type { ArchivoRespaldo } from '../datos/respaldo';
+import { crearRespaldo, type ArchivoRespaldo } from '../datos/respaldo';
+import { abrirRecuperacion, ErrorRecuperacion, type Recuperacion } from '../datos/recuperacion';
 import {
   estadoInicial,
   migrarEstado,
@@ -40,6 +47,10 @@ export type ResultadoImportacion =
 
 interface Sesion {
   estado: EstadoParticipante;
+  cuenta: string | undefined;
+  sincronizacion: 'pendiente' | 'sincronizada' | 'conflicto' | null;
+  claveBorrador: () => CryptoKey | null;
+  usarCopiaServidor: () => Promise<void>;
   guardado: EstadoGuardado;
   otraPestana: boolean;
   actualizar: (cambio: (e: EstadoParticipante) => EstadoParticipante) => void;
@@ -52,9 +63,10 @@ interface Sesion {
 
 interface Ctx {
   sesion: Sesion | null;
-  entrar: (credencial: string) => Promise<'ok' | 'credencial_invalida'>;
+  entrar: (credencial: string, codigo?: string, recuperacion?: Recuperacion) => Promise<'ok' | 'credencial_invalida'>;
   /** Respaldo traído de otro computador, a la espera de entrar con la credencial. */
   respaldoPendiente: ArchivoRespaldo | null;
+  respaldoDeRecuperacion: ArchivoRespaldo | null;
   prepararRespaldo: (archivo: ArchivoRespaldo) => Promise<string>;
   descartarRespaldo: () => void;
 }
@@ -70,25 +82,104 @@ function dispositivoActual(): Dispositivo {
 
 const ID_PESTANA = Math.random().toString(36).slice(2);
 
+async function reservarCuenta(id: string): Promise<() => void> {
+  if (!navigator.locks) throw new Error('Abre EVA en un navegador actualizado para guardar el trabajo con seguridad.');
+  return new Promise((resolver, rechazar) => {
+    void navigator.locks.request(`eva-cuenta:${id}`, { ifAvailable: true }, async (bloqueo) => {
+      if (!bloqueo) {
+        rechazar(new Error('Esta cuenta ya está abierta en otra pestaña de este navegador.'));
+        return;
+      }
+      await new Promise<void>((liberar) => resolver(liberar));
+    }).catch(rechazar);
+  });
+}
+
 export function ProveedorSesion({ children }: { children: ReactNode }) {
   const [estado, setEstado] = useState<EstadoParticipante | null>(null);
   const [guardado, setGuardado] = useState<EstadoGuardado>({ tipo: 'sin_cambios' });
   const [otraPestana, setOtraPestana] = useState(false);
+  const [respaldoDeRecuperacion, setRespaldoDeRecuperacion] = useState<ArchivoRespaldo | null>(null);
   const [respaldoPendiente, setRespaldoPendiente] = useState<ArchivoRespaldo | null>(null);
   // La clave de cifrado vive SOLO en memoria: no se escribe en ningún almacenamiento.
   const claveRef = useRef<CryptoKey | null>(null);
+  const real = useRef<{
+    id: string; revision: number; publica: ClavePublicaInvestigador; conflicto: boolean;
+    liberar: () => void; envioIntentado?: string;
+  } | null>(null);
+  const [sincronizacion, setSincronizacion] = useState<Sesion['sincronizacion']>(null);
+  const [cuenta, setCuenta] = useState<string>();
+  const envioEnCurso = useRef<Promise<void> | null>(null);
   const estadoRef = useRef<EstadoParticipante | null>(null);
   const temporizador = useRef<number | null>(null);
 
-  const cola = useMemo(
+  const [cola] = useState(
     () =>
       new ColaGuardado<EstadoParticipante>(async (e) => {
         const clave = claveRef.current;
         if (!clave) return;
-        await guardarEstado(e, clave, await obtenerClavePublica());
+        const acceso = real.current;
+        if (!acceso) {
+          await guardarEstado(e, clave, await obtenerClavePublica());
+          return;
+        }
+        await guardarEstado(e, clave, acceso.publica, () => ({
+          cuenta: acceso.id, revision: acceso.revision, envio: crypto.randomUUID(),
+          sincronizado: false, envioIntentado: acceso.envioIntentado,
+        }));
+        setSincronizacion(acceso.conflicto ? 'conflicto' : 'pendiente');
       }),
-    [],
   );
+
+  const sincronizar = useCallback(async () => {
+    if (envioEnCurso.current) return envioEnCurso.current;
+    const acceso = real.current;
+    const estadoActual = estadoRef.current;
+    if (!acceso || !estadoActual || acceso.conflicto || !navigator.onLine) return;
+    const enviar = async () => {
+      try {
+        const pendiente = await leerRegistroReal(acceso.id);
+        if (!pendiente || pendiente.sincronizado) return;
+        const modalidades = Object.values(estadoActual.misiones).flatMap((m) => m?.ayuda?.modalidades ?? []);
+        const modalidad: ModalidadAyuda = modalidades.includes('pistas_y_guia_ia') ? 'pistas_y_guia_ia'
+          : modalidades.includes('pistas_y_guia_programada') ? 'pistas_y_guia_programada' : 'pistas_programadas';
+        if (acceso.envioIntentado && acceso.envioIntentado !== pendiente.envio) {
+          const remota = await leerCopiaRemota(estadoActual.codigo);
+          if (remota && remota.envio === acceso.envioIntentado) acceso.revision = remota.revision;
+        }
+        acceso.envioIntentado = pendiente.envio;
+        await actualizarControlReal(acceso.id, (r) => ({ ...r, envioIntentado: pendiente.envio, revision: acceso.revision }));
+        const revision = await enviarCopia({ ...pendiente, revision: acceso.revision }, VERSION_EVA, modalidad);
+        if (revision === null) {
+          acceso.conflicto = true;
+          setSincronizacion('conflicto');
+          return;
+        }
+        acceso.revision = revision;
+        acceso.envioIntentado = undefined;
+        await actualizarControlReal(acceso.id, (r) => ({
+          ...r, revision, envioIntentado: undefined, sincronizado: r.envio === pendiente.envio,
+        }));
+        const actual = await leerRegistroReal(acceso.id);
+        setSincronizacion(actual?.sincronizado ? 'sincronizada' : 'pendiente');
+      } catch {
+        setSincronizacion('pendiente');
+      }
+    };
+    envioEnCurso.current = enviar().finally(() => { envioEnCurso.current = null; });
+    return envioEnCurso.current;
+  }, []);
+
+  useEffect(() => {
+    if (!cuenta) return;
+    const alReconectar = () => void sincronizar();
+    window.addEventListener('online', alReconectar);
+    const intervalo = window.setInterval(alReconectar, 4000);
+    return () => {
+      window.removeEventListener('online', alReconectar);
+      window.clearInterval(intervalo);
+    };
+  }, [cuenta, sincronizar]);
 
   const vaciar = useCallback(async () => {
     if (temporizador.current) {
@@ -145,24 +236,82 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
 
   const salir = useCallback(async () => {
     await vaciar();
+    if (cola.hayPendiente) throw new Error('No pudimos guardar el último cambio en este equipo. Intenta de nuevo.');
+    const acceso = real.current;
+    if (acceso) {
+      await sincronizar();
+      // Si ya se estaba enviando una versión previa, intentar también el último guardado.
+      if (!acceso.conflicto && (await leerRegistroReal(acceso.id))?.sincronizado === false && !acceso.envioIntentado) await sincronizar();
+      await cerrarAcceso();
+      acceso.liberar();
+    }
+    real.current = null;
+    setCuenta(undefined);
+    setSincronizacion(null);
     claveRef.current = null;
     estadoRef.current = null;
     setEstado(null);
     setOtraPestana(false);
     setGuardado({ tipo: 'sin_cambios' });
-  }, [vaciar]);
+  }, [cola, sincronizar, vaciar]);
 
   const entrar = useCallback(
-    async (credencial: string) => {
-      const registro = await verificarCredencial(credencial, await obtenerRegistros());
-      if (!registro) return 'credencial_invalida' as const;
-      const clave = await derivarClaveAES(normalizarCredencial(credencial), registro.salDatos, registro.iteraciones);
+    async (credencial: string, codigo = '', recuperacion?: Recuperacion) => {
+      setRespaldoDeRecuperacion(null);
+      let clave: CryptoKey;
       let previo: EstadoParticipante | null = null;
-      if (await leerRegistro(registro.codigo)) {
-        const leido = await leerEstado(registro.codigo, clave);
-        previo = leido ? migrarEstado(leido) : null;
+      if (MODO === 'real') {
+        if (!/^[A-Z]{2,5}-[0-9]{2,3}$/.test(codigo)) return 'credencial_invalida' as const;
+        const publica = await obtenerClavePublica();
+        const acceso = await accesoEstudiante(codigo, credencial);
+        if (!acceso) return 'credencial_invalida' as const;
+        let liberar: (() => void) | undefined;
+        try {
+          liberar = await reservarCuenta(acceso.id);
+          const [local, remoto] = await Promise.all([leerRegistroReal(acceso.id), leerCopiaRemota(codigo)]);
+          const conservarLocal = local && (!remoto || (!local.sincronizado && local.envio !== remoto.envio));
+          const mismoEnvio = remoto && remoto.envio === local?.envioIntentado;
+          let conflicto = Boolean(conservarLocal && !mismoEnvio && local.revision !== (remoto?.revision ?? 0));
+          const sobre = conservarLocal ? local.paraEstudiante : remoto?.cifrado.estudiante;
+          try {
+            previo = sobre ? migrarEstado(await descifrarJSON<EstadoParticipante>(acceso.clave, sobre)) : null;
+          } catch {
+            if (!recuperacion) {
+              throw new ErrorRecuperacion('La credencial actual no abre la copia anterior. Usa la recuperación que prepare tu docente.', !!local);
+            }
+          }
+          if (recuperacion) {
+            if (previo) throw new Error('Tu credencial ya abre el trabajo actual. Entra sin cargar un archivo de recuperación.');
+            previo = await abrirRecuperacion(recuperacion, acceso.id, codigo, remoto?.envio ?? null);
+            if (conservarLocal && local.actualizado > previo.actualizado) {
+              throw new ErrorRecuperacion('Este equipo tiene una copia local más reciente. Descárgala y pide al docente que la use para la recuperación.', true);
+            }
+            conflicto = false;
+          }
+          if (previo && (previo.codigo !== codigo || previo.modo !== 'real')) throw new Error('La copia cifrada no corresponde a esta cuenta.');
+          clave = acceso.clave;
+          real.current = { id: acceso.id, revision: conflicto ? local!.revision : remoto?.revision ?? 0, publica, conflicto, liberar };
+          setCuenta(acceso.id);
+          setSincronizacion(conflicto ? 'conflicto' : 'pendiente');
+        } catch (e) {
+          if (e instanceof ErrorRecuperacion && e.tieneCopiaLocal) {
+            setRespaldoDeRecuperacion(await crearRespaldo(codigo, acceso.id).catch(() => null));
+          }
+          liberar?.();
+          await cerrarAcceso();
+          throw e;
+        }
+      } else {
+        const registro = await verificarCredencial(credencial, await obtenerRegistros());
+        if (!registro) return 'credencial_invalida' as const;
+        codigo = registro.codigo;
+        clave = await derivarClaveAES(normalizarCredencial(credencial), registro.salDatos, registro.iteraciones);
+        if (await leerRegistro(codigo)) {
+          const leido = await leerEstado(codigo, clave);
+          previo = leido ? migrarEstado(leido) : null;
+        }
       }
-      const base = previo ?? estadoInicial(registro.codigo, MODO, VERSION_EVA);
+      const base = previo ?? estadoInicial(codigo, MODO, VERSION_EVA);
       const ahora = new Date().toISOString();
       const conSesion: EstadoParticipante = {
         ...base,
@@ -187,7 +336,7 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
     const clave = claveRef.current;
     if (!actual || !clave) return { tipo: 'error', mensaje: 'No hay una sesión abierta.' };
     if (archivo.formato !== 'EVA-respaldo-v1') return { tipo: 'error', mensaje: 'El archivo no es un respaldo de la plataforma.' };
-    if (archivo.codigo !== actual.codigo) return { tipo: 'error', mensaje: 'Este respaldo pertenece a otro participante.' };
+    if (archivo.modo !== actual.modo || archivo.codigo !== actual.codigo) return { tipo: 'error', mensaje: 'Este respaldo pertenece a otro participante.' };
     if (!archivo.sobreEstudiante) {
       return { tipo: 'error', mensaje: 'Este respaldo es de una versión anterior y solo lo puede abrir el investigador.' };
     }
@@ -219,6 +368,23 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
     },
     [cola, vaciar],
   );
+
+  const usarCopiaServidor = useCallback(async () => {
+    const acceso = real.current;
+    const actual = estadoRef.current;
+    const clave = claveRef.current;
+    if (!acceso?.conflicto || !actual || !clave) return;
+    const copia = await leerCopiaRemota(actual.codigo);
+    if (!copia) throw new Error('El servidor no tiene una copia disponible.');
+    const estado = migrarEstado(await descifrarJSON<EstadoParticipante>(clave, copia.cifrado.estudiante));
+    if (estado.codigo !== actual.codigo || estado.modo !== 'real') throw new Error('La copia no corresponde a esta cuenta.');
+    acceso.revision = copia.revision;
+    acceso.conflicto = false;
+    acceso.envioIntentado = undefined;
+    await reemplazarEstado(estado);
+  }, [reemplazarEstado]);
+
+  const claveBorrador = useCallback(() => claveRef.current, []);
 
   /** Registra en este navegador al participante del respaldo (sin su credencial). */
   const prepararRespaldo = useCallback(async (archivo: ArchivoRespaldo) => {
@@ -273,13 +439,14 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
     () => ({
       entrar,
       respaldoPendiente,
+      respaldoDeRecuperacion,
       prepararRespaldo,
       descartarRespaldo: () => setRespaldoPendiente(null),
       sesion: estado
-        ? { estado, guardado, otraPestana, actualizar, registrarEvento, guardarAhora: vaciar, salir, leerRespaldoPropio, reemplazarEstado }
+        ? { estado, cuenta, sincronizacion, claveBorrador, usarCopiaServidor, guardado, otraPestana, actualizar, registrarEvento, guardarAhora: vaciar, salir, leerRespaldoPropio, reemplazarEstado }
         : null,
     }),
-    [entrar, respaldoPendiente, prepararRespaldo, estado, guardado, otraPestana, actualizar, registrarEvento, vaciar, salir, leerRespaldoPropio, reemplazarEstado],
+    [entrar, respaldoPendiente, respaldoDeRecuperacion, prepararRespaldo, estado, cuenta, sincronizacion, claveBorrador, usarCopiaServidor, guardado, otraPestana, actualizar, registrarEvento, vaciar, salir, leerRespaldoPropio, reemplazarEstado],
   );
 
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;

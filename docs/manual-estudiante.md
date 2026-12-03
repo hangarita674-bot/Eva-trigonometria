@@ -2,7 +2,7 @@
 
 ## Entrar
 1. Abre el enlace de la actividad en Classroom.
-2. Escribe tu **credencial**, la que te entregó el docente en papel. Tu código, por ejemplo TA-05, no sirve para entrar.
+2. En el modo real, escribe tu **código de participante** y la **credencial** que te entregó el docente. En la demostración, genera una credencial ficticia.
 3. Llegarás directamente a la actividad. Para volver al curso, usa **Volver a Classroom**.
 
 ## Cómo es una misión
@@ -20,7 +20,7 @@ Cada misión tiene 9 pasos en 3 partes de 15 a 25 minutos:
 
 ## Guía Matemática
 - En los ejercicios, el problema, la justificación y la comprobación puedes pulsar **Pedir ayuda a la Guía** o **Continuar sin la Guía**.
-- Eliges en menús qué necesitas. La Guía **no lee** lo que escribes ni conoce tu código.
+- Eliges en menús qué necesitas. La Guía da pistas programadas. En modo real, Supabase verifica tu sesión y el límite de consultas. Las respuestas escritas quedan fuera de la consulta.
 - Te hace preguntas y te da pistas; no resuelve por ti.
 - Hay un número máximo de consultas por misión.
 
@@ -31,8 +31,11 @@ Cada misión tiene 9 pasos en 3 partes de 15 a 25 minutos:
 - Escribe en cada problema: datos, croquis, procedimiento y por qué, cálculos, resultado con unidades y comprobación.
 - Al terminar, pulsa **Entregar la prueba**. Después no se puede cambiar.
 
-## Si algo falla
-- **Se cortó internet:** sigue trabajando. Se guarda en el equipo y se envía cuando vuelve la conexión.
-- **Vas a cambiar de computador:** en «Mis misiones», descarga tu respaldo. En el otro equipo, en la pantalla de acceso, elige «Vengo de otro computador».
-- **Aparece «Hay una versión nueva»:** pulsa **Actualizar ahora**. Tu trabajo no se pierde.
-- **Olvidaste tu credencial:** pídesela al docente. Nadie la puede ver en la plataforma.
+## Guardar y recuperar
+
+- **Se cortó internet.** Sigue trabajando mientras la sesión esté abierta. Tus misiones se guardan cifradas en ese equipo. En modo real, espera «Copia cifrada sincronizada» al reconectar. Para iniciar una sesión después de recargar necesitas conexión.
+- **Vas a cambiar de computador.** En modo real, espera la sincronización, pulsa **Guardar y salir** y entra con tu código y credencial en el otro equipo. En demostración, descarga el respaldo cifrado y cárgalo desde la pantalla de acceso.
+- **Aparecen dos versiones.** En **Mis misiones**, usa **Respaldar este equipo y cargar la copia del servidor**. Guarda el archivo de tu trabajo local antes de aceptar el cambio.
+- **Te restablecieron la credencial.** Si la copia anterior no se abre, descarga la copia local cifrada cuando esté disponible y llévala al docente. Con la nueva credencial, abre **Recuperar mi trabajo tras cambiar la credencial**. Selecciona el archivo y escribe el código que te dé el docente por separado. Comprueba tu trabajo y espera la confirmación de sincronización.
+- **Estás en A o B.** Antes de cambiar de equipo o pedir un restablecimiento, espera el estado **Guardado en el servidor**. Si hay un borrador pendiente y perdiste la credencial anterior, informa al docente antes de sobrescribirlo.
+- **Aparece «Hay una versión nueva».** Pulsa **Actualizar ahora** cuando hayas guardado.

@@ -12,6 +12,7 @@ import { MATEMATICA } from '../misiones/matematica';
 import { NIVELES, referenciaEjercicio, CALCULOS } from '../misiones/ejercicios';
 import { formatear } from '../matematica/numeros';
 import { servicioPruebas, servidorConfigurado } from '../servicio';
+import { actualizarConfiguracionGuia, leerConfiguracionGuia } from '../servicio/guia';
 import { CICLOS, type CicloIBD, type EntradaBitacora, type TipoBitacora } from '../servicio/tipos';
 import { descargarTexto, totalIntento } from '../evaluacion/resultados';
 import type { useDatosEvaluacion } from '../evaluacion/EvaluacionDocente';
@@ -231,12 +232,35 @@ export function Bitacora() {
 /** Configuración de Guía Matemática por misión (se guarda como borrador de actividades). */
 export function ConfigAsistente({ estados }: { estados: EstadoParticipante[] }) {
   const { actividades } = useContenido();
-  const [borrador, setBorrador] = useState(() => leerBorrador() ?? actividades);
+  const [borrador, setBorrador] = useState(() => MODO === 'demo' ? leerBorrador() ?? actividades : null);
   const [msg, setMsg] = useState<string | null>(null);
-  if (!borrador) return null;
+  const [guardando, setGuardando] = useState(false);
+  useEffect(() => {
+    if (MODO !== 'real' || !actividades) return;
+    let vigente = true;
+    void leerConfiguracionGuia().then((config) => {
+      if (vigente) setBorrador({
+        ...actividades, misiones: actividades.misiones.map((m) => ({ ...m, asistente: config.get(m.id) ?? m.asistente })),
+      });
+    }).catch(() => { if (vigente) setMsg('No se pudo cargar la configuración desde Supabase.'); });
+    return () => { vigente = false; };
+  }, [actividades]);
+  if (!borrador) return <Aviso tipo={msg ? 'error' : 'info'}>{msg ?? 'Cargando configuración de la Guía…'}</Aviso>;
   const cambiar = (id: string, cambio: Partial<ConfigMision['asistente']>) =>
     setBorrador({ ...borrador, misiones: borrador.misiones.map((m) => (m.id === id ? { ...m, asistente: { ...m.asistente, ...cambio } } : m)) });
-  const guardar = () => {
+  const guardar = async () => {
+    if (MODO === 'real') {
+      setGuardando(true);
+      try {
+        await actualizarConfiguracionGuia(borrador.misiones);
+        setMsg('Configuración guardada en Supabase.');
+      } catch (e) {
+        setMsg(e instanceof Error ? e.message : 'No se pudo guardar la configuración.');
+      } finally {
+        setGuardando(false);
+      }
+      return;
+    }
     const ahora = new Date().toISOString();
     const original = actividades!;
     const cambiadas = borrador.misiones.filter((m) => JSON.stringify(m.asistente) !== JSON.stringify(original.misiones.find((o) => o.id === m.id)?.asistente));
@@ -275,13 +299,13 @@ export function ConfigAsistente({ estados }: { estados: EstadoParticipante[] }) 
       <section className="tarjeta" aria-labelledby="guia-cfg">
         <h2 id="guia-cfg">Guía Matemática</h2>
         <Aviso tipo="demo">
-          {MODO === 'real' && servidorConfigurado() && FUNCIONES.guiaIA
-            ? 'Conectada al servicio de IA del servidor.'
+          {MODO === 'real'
+            ? 'Guía gratuita con pistas programadas. Supabase aplica los límites por misión.'
             : 'Modo demostración: respuestas programadas, rotuladas como simulación. No se conecta con ningún proveedor de IA.'}
         </Aviso>
         <p className="texto-suave">
           La Guía nunca aparece en las pruebas A y B, no recibe texto escrito por el estudiante ni su código, y no califica. Aquí se configura por
-          misión; el cambio queda como versión nueva en el registro de cambios.
+          misión. {MODO === 'real' ? 'Los cambios se aplican al volver a abrir la actividad.' : 'El cambio queda como versión nueva en el registro de cambios.'}
         </p>
         <div className="desplazable">
           <table className="datos">
@@ -314,7 +338,7 @@ export function ConfigAsistente({ estados }: { estados: EstadoParticipante[] }) 
             </tbody>
           </table>
         </div>
-        <button type="button" className="boton" onClick={guardar}>Guardar configuración de la Guía</button>
+        <button type="button" className="boton" disabled={guardando} onClick={() => void guardar()}>Guardar configuración de la Guía</button>
         {msg && <p role="status">{msg}</p>}
       </section>
       <section className="tarjeta" aria-labelledby="guia-uso">
@@ -391,11 +415,15 @@ export function Solucionario() {
 
 export function Configuracion({ idClave, children }: { idClave: string; children?: ReactNode }) {
   const [msg, setMsg] = useState<string | null>(null);
-  const exportarDemo = async () => {
+  const exportarPanel = async () => {
+    try {
     const s = await servicioPruebas();
     const [pruebas, intentos, calificaciones, bitacora] = await Promise.all([s.listarPruebas(), s.listarIntentos(), s.calificaciones(), s.listarBitacora()]);
     descargarTexto(`respaldo-panel-${MODO}-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({ formato: 'EVA-respaldo-panel-v1', modo: MODO, versionEva: VERSION_EVA, exportado: new Date().toISOString(), pruebas, intentos, calificaciones, bitacora }, null, 2), 'application/json');
     setMsg('Respaldo descargado. Guárdalo en una ubicación con acceso restringido.');
+    } catch {
+      setMsg('No se pudo descargar el respaldo del panel.');
+    }
   };
   return (
     <>
@@ -407,12 +435,12 @@ export function Configuracion({ idClave, children }: { idClave: string; children
           <li>Pruebas A y B: «Evaluación → Exportar resultados (CSV)».</li>
           <li>Bitácora de diseño: «Investigación → Exportar bitácora».</li>
         </ul>
-        <button type="button" className="boton secundario" onClick={exportarDemo}>
+        <button type="button" className="boton secundario" onClick={exportarPanel}>
           Descargar respaldo del panel (pruebas, calificaciones y bitácora)
         </button>
         {msg && <p role="status">{msg}</p>}
         <p className="texto-suave" style={{ fontSize: '0.85rem' }}>
-          En el servidor real, el respaldo y la restauración se hacen además desde Supabase (copias diarias del plan del proyecto). No se borran versiones previas.
+          Guarda las exportaciones y el archivo de clave privada cifrado en una ubicación institucional con acceso restringido.
         </p>
       </section>
       <section className="tarjeta" aria-labelledby="seguridad">
@@ -422,7 +450,7 @@ export function Configuracion({ idClave, children }: { idClave: string; children
             <tr><th>Versión del EVA</th><td>{VERSION_EVA}</td></tr>
             <tr><th>Modo</th><td>{MODO === 'demo' ? 'Demostración (datos ficticios)' : 'Aplicación real'}</td></tr>
             <tr><th>Servidor protegido (pruebas A/B, bitácora)</th><td>{servidorConfigurado() ? 'Configurado (Supabase)' : 'Sin configurar: se usa el modo demostración'}</td></tr>
-            <tr><th>Guía Matemática</th><td>{FUNCIONES.guiaIA && servidorConfigurado() ? 'Conectada al servicio de IA del servidor' : 'Simulación programada (no es IA)'}</td></tr>
+            <tr><th>Guía Matemática</th><td>{MODO === 'real' ? 'Pistas programadas gratuitas' : 'Simulación programada (no es IA)'}</td></tr>
             <tr><th>Usuarios docentes</th><td>{servidorConfigurado() ? 'Se administran en Supabase (tabla eva.docentes)' : 'Demostración: el panel se abre con la clave de este navegador'}</td></tr>
             <tr><th>Envío a Apps Script / Sheets</th><td>{FUNCIONES.envioServidor ? 'Activo' : 'Desactivado'}</td></tr>
             <tr><th>Foto del cuaderno</th><td>{FUNCIONES.fotoCuaderno ? 'Activa' : 'Preparada, desactivada'}</td></tr>

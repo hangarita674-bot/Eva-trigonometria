@@ -3,34 +3,63 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      modo:
+        description: Modo que se publicará desde main
+        required: true
+        default: demo
+        type: choice
+        options: [demo, real]
+
 permissions:
   contents: read
-  pages: write
-  id-token: write
 concurrency:
   group: pages
   cancel-in-progress: true
+
 jobs:
   build:
+    # Si se prepara una publicación real, cada despliegue pasa a ser manual.
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.VITE_EVA_MODO != 'real')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm run build
-      - run: npm test
+      - name: Compilar demostración
+        if: github.event_name != 'workflow_dispatch' || inputs.modo == 'demo'
         env:
-          # Marcas reservadas de las pruebas A y B (secreto del repositorio, nunca en el código)
-          MARCAS_RESERVADAS: ${{ secrets.MARCAS_RESERVADAS }}
+          VITE_EVA_MODO: demo
+        run: npm run build
+      - name: Compilar modo real seleccionado manualmente
+        if: github.event_name == 'workflow_dispatch' && inputs.modo == 'real'
+        env:
+          VITE_EVA_MODO: ${{ vars.VITE_EVA_MODO }}
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_EVA_CLAVE_PUBLICA: ${{ vars.VITE_EVA_CLAVE_PUBLICA }}
+        run: |
+          if [ "$VITE_EVA_MODO" != real ] || [ -z "$VITE_SUPABASE_URL" ] ||
+             [ -z "$VITE_SUPABASE_PUBLISHABLE_KEY" ] || [ -z "$VITE_EVA_CLAVE_PUBLICA" ]; then
+            echo "::error::El modo real requiere autorización en VITE_EVA_MODO y las tres variables públicas."
+            exit 1
+          fi
+          npm run build
+      - run: npm test
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

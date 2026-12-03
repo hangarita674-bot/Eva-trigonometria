@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useMemo, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { MODO, VERSION_EVA } from '../config';
 import { claveDemo } from '../demo/demo';
@@ -14,6 +14,7 @@ import { Aviso } from '../componentes/basicos';
 import { Evaluacion, useDatosEvaluacion } from '../evaluacion/EvaluacionDocente';
 import { Bitacora, ConfigAsistente, Configuracion, PanelPrincipal, Solucionario } from './Secciones';
 import { listarRegistros } from '../datos/almacen';
+import { crearRecuperacion } from '../datos/recuperacion';
 import { descargarJSON, type ArchivoRespaldo } from '../datos/respaldo';
 import { PASOS_MISION, type EstadoParticipante } from '../datos/tipos';
 import {
@@ -23,15 +24,10 @@ import {
   type SobreInvestigador,
 } from '../seguridad/cripto';
 
-/**
- * Panel docente-investigador.
- *
- * Autenticación en esta etapa (sin servidor): el panel no contiene datos
- * propios. Las respuestas solo se pueden leer con la CLAVE PRIVADA del
- * investigador, guardada en un archivo cifrado con su frase de paso. Ni la
- * clave ni la frase están en el código. Cuando se active el servidor, se
- * añadirá el inicio de sesión institucional (Google) verificado en el servidor.
- */
+import { cerrarAcceso, iniciarAcceso, verificarDocente } from '../servicio/acceso';
+import { cambiarParticipante, leerCopiaRemota, leerCopiasDocente, listarParticipantesDocente } from '../servicio/evidencias';
+import { useSesionGlobal } from '../estudiante/SesionContext';
+import { generarParDeClaves, huellaClave, protegerClavePrivada } from '../seguridad/cripto';
 
 interface Desbloqueo {
   clave: CryptoKey;
@@ -39,10 +35,11 @@ interface Desbloqueo {
   demo: boolean;
 }
 
-type Origen = 'este equipo' | 'archivo importado';
+type Origen = 'este equipo' | 'archivo importado' | 'servidor';
 interface Dato {
   estado: EstadoParticipante;
   origen: Origen;
+  envio?: string;
 }
 
 type Seccion = 'inicio' | 'participantes' | 'respuestas' | 'contenidos' | 'evaluacion' | 'investigacion' | 'asistente' | 'configuracion';
@@ -58,6 +55,8 @@ const SECCIONES: [Seccion, string][] = [
 ];
 
 export function PanelDocente() {
+  const { sesion } = useSesionGlobal();
+  const [acceso, setAcceso] = useState(MODO === 'demo');
   const [desb, setDesb] = useState<Desbloqueo | null>(null);
   return (
     <>
@@ -66,15 +65,65 @@ export function PanelDocente() {
           EVA Trigonometría aplicada
           <small>Panel docente-investigador</small>
         </Link>
-        {desb && (
-          <button type="button" className="boton secundario pequeno" onClick={() => setDesb(null)}>
-            Bloquear panel
+        {(desb || (MODO === 'real' && acceso)) && (
+          <button type="button" className="boton secundario pequeno" onClick={() => {
+            setDesb(null);
+            if (MODO === 'real') {
+              setAcceso(false);
+              void cerrarAcceso();
+            }
+          }}>
+            {MODO === 'real' ? 'Cerrar sesión docente' : 'Bloquear panel'}
           </button>
         )}
       </header>
-      {desb ? <Panel desb={desb} /> : <PantallaDesbloqueo onListo={setDesb} />}
+      {!acceso ? <AccesoDocente antesDeEntrar={sesion?.salir} onListo={() => setAcceso(true)} />
+        : desb ? <Panel desb={desb} /> : <PantallaDesbloqueo onListo={setDesb} />}
     </>
   );
+}
+
+function AccesoDocente({ antesDeEntrar, onListo }: { antesDeEntrar?: () => Promise<void>; onListo: () => void }) {
+  const [correo, setCorreo] = useState('');
+  const [credencial, setCredencial] = useState('');
+  const [mensaje, setMensaje] = useState('');
+  const [ocupado, setOcupado] = useState(false);
+
+  async function entrar(e: FormEvent) {
+    e.preventDefault();
+    setOcupado(true);
+    setMensaje('');
+    try {
+      await antesDeEntrar?.();
+      const id = await iniciarAcceso(correo.trim(), credencial);
+      if (id && await verificarDocente()) {
+        onListo();
+        return;
+      }
+      if (id) await cerrarAcceso();
+      setMensaje('Revisa la credencial y que la cuenta tenga acceso docente.');
+    } catch (e) {
+      setMensaje(e instanceof Error ? e.message : 'No se pudo iniciar la sesión.');
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  return <main className="estrecho" id="contenido">
+    <form className="tarjeta" onSubmit={entrar}>
+      <h1>Acceso docente</h1>
+      <div className="campo">
+        <label htmlFor="docente-correo">Correo docente</label>
+        <input id="docente-correo" type="email" autoComplete="username" required value={correo} onChange={(e) => setCorreo(e.target.value)} />
+      </div>
+      <div className="campo">
+        <label htmlFor="docente-credencial">Contraseña</label>
+        <input id="docente-credencial" type="password" autoComplete="current-password" required value={credencial} onChange={(e) => setCredencial(e.target.value)} />
+      </div>
+      {mensaje && <Aviso tipo="error">{mensaje}</Aviso>}
+      <button className="boton" disabled={ocupado}>Entrar al panel docente</button>
+    </form>
+  </main>;
 }
 
 function PantallaDesbloqueo({ onListo }: { onListo: (d: Desbloqueo) => void }) {
@@ -114,9 +163,7 @@ function PantallaDesbloqueo({ onListo }: { onListo: (d: Desbloqueo) => void }) {
     setOcupado(true);
     setMsg({ t: 'info', m: 'Abriendo la clave…' });
     try {
-      if (MODO === 'demo' && !archivo.demo) {
-        throw new Error('En modo demostración solo se admite la clave de demostración.');
-      }
+      if (archivo.demo !== (MODO === 'demo')) throw new Error('Selecciona una clave correspondiente al modo de EVA.');
       const clave = await abrirClavePrivada(archivo, frase);
       onListo({ clave, idClave: archivo.idClave, demo: archivo.demo });
     } catch (err) {
@@ -155,10 +202,25 @@ function PantallaDesbloqueo({ onListo }: { onListo: (d: Desbloqueo) => void }) {
           )}
         </div>
       </form>
-      <Aviso tipo="revisar">
-        <strong>Límite de esta etapa:</strong> sin servidor, cualquiera puede abrir esta página, pero sin la clave privada no ve ningún
-        dato. La autenticación institucional verificada en un servidor queda pendiente de tu revisión de seguridad.
-      </Aviso>
+      {MODO === 'real' && <form className="tarjeta" onSubmit={async (e) => {
+        e.preventDefault();
+        setOcupado(true);
+        try {
+          const par = await generarParDeClaves();
+          const id = await huellaClave(par.publica);
+          descargarJSON(`eva-privada-${id}.json`, await protegerClavePrivada(par.privada, id, frase, false));
+          descargarJSON(`eva-publica-${id}.json`, par.publica);
+          setMsg({ t: 'info', m: 'Archivos generados. Guarda el privado y configura el público en la compilación de EVA.' });
+        } catch {
+          setMsg({ t: 'error', m: 'No se pudieron generar los archivos de clave.' });
+        } finally {
+          setOcupado(false);
+        }
+      }}>
+        <h2>Primera instalación</h2>
+        <p>Escribe arriba una frase de paso de al menos 16 caracteres y genera el par de claves del investigador una sola vez.</p>
+        <button className="boton secundario" disabled={ocupado || frase.length < 16}>Generar claves del investigador</button>
+      </form>}
     </main>
   );
 }
@@ -171,9 +233,10 @@ function Panel({ desb }: { desb: Desbloqueo }) {
   const { actividades } = useContenido();
   const [seleccion, setSeleccion] = useState<string>('');
 
-  function incorporar(estado: EstadoParticipante, origen: Origen, acc: Record<string, Dato>) {
+  function incorporar(estado: EstadoParticipante, origen: Origen, acc: Record<string, Dato>, envio?: string) {
+    if (estado.modo !== MODO || !/^[A-Z]{2,5}-[0-9]{2,3}$/.test(estado.codigo)) throw new Error('La evidencia no corresponde a este modo de EVA.');
     const previo = acc[estado.codigo];
-    if (!previo || previo.estado.actualizado < estado.actualizado) acc[estado.codigo] = { estado, origen };
+    if (!previo || previo.estado.actualizado < estado.actualizado) acc[estado.codigo] = { estado, origen, envio };
   }
 
   async function abrirSobre(sobre: SobreInvestigador): Promise<EstadoParticipante> {
@@ -182,6 +245,62 @@ function Panel({ desb }: { desb: Desbloqueo }) {
     }
     return descifrarDeInvestigador<EstadoParticipante>(desb.clave, sobre);
   }
+
+  const [participantes, setParticipantes] = useState<Awaited<ReturnType<typeof listarParticipantesDocente>>>([]);
+  const [transferencia, setTransferencia] = useState<{ participante: string; codigo: string } | null>(null);
+  const [preparando, setPreparando] = useState(false);
+  async function prepararRecuperacion(dato: Dato, cuenta: string) {
+    setTransferencia(null);
+    setPreparando(true);
+    try {
+      const { estado } = dato;
+      const actual = await leerCopiaRemota(estado.codigo);
+      if (dato.origen === 'servidor' && dato.envio !== actual?.envio) {
+        throw new Error('La copia cambió. Actualiza desde Supabase antes de preparar la recuperación.');
+      }
+      const { archivo, codigoTransferencia } = await crearRecuperacion(estado, cuenta, actual?.envio ?? null);
+      descargarJSON(`recuperacion-${estado.codigo}.json`, archivo);
+      setTransferencia({ participante: estado.codigo, codigo: codigoTransferencia });
+    } catch (e) {
+      setMsgs([e instanceof Error ? e.message : 'No se pudo preparar la recuperación.']);
+    } finally {
+      setPreparando(false);
+    }
+  }
+  const [leyendo, setLeyendo] = useState(false);
+  const [actualizando, setActualizando] = useState<string | null>(null);
+  const cargarServidor = useCallback(async () => {
+    setLeyendo(true);
+    const acc: Record<string, Dato> = {};
+    const log: string[] = [];
+    try {
+      setParticipantes(await listarParticipantesDocente());
+      for await (const fila of leerCopiasDocente()) {
+        try {
+          const sobre = fila.cifrado.investigador;
+          if (sobre.idClave !== desb.idClave) throw new Error('Se cifró con otra clave.');
+          const est = await descifrarDeInvestigador<EstadoParticipante>(desb.clave, sobre);
+          if (est.codigo !== fila.codigo || est.modo !== 'real') throw new Error('Evidencia inválida.');
+          acc[fila.codigo] = { estado: est, origen: 'servidor', envio: fila.envio };
+        } catch (e) {
+          log.push(`${fila.codigo}: ${e instanceof Error ? e.message : 'No se pudo leer la copia.'}`);
+        }
+      }
+      setDatos((prev) => {
+        const siguiente = { ...prev };
+        for (const dato of Object.values(acc)) incorporar(dato.estado, dato.origen, siguiente, dato.envio);
+        return siguiente;
+      });
+      setMsgs([`Servidor: ${Object.keys(acc).length} copia(s) cifrada(s) leída(s).`, ...log]);
+    } catch (e) {
+      setMsgs([e instanceof Error ? e.message : 'No se pudo conectar con el servidor.']);
+    } finally {
+      setLeyendo(false);
+    }
+  }, [desb]);
+  useEffect(() => {
+    if (MODO === 'real') void cargarServidor();
+  }, [cargarServidor]);
 
   async function recolectarEquipo() {
     const regs = await listarRegistros();
@@ -224,9 +343,11 @@ function Panel({ desb }: { desb: Desbloqueo }) {
     void obtenerRegistros().then(setRegistros).catch(() => setRegistros([]));
   }, []);
   const lista = useMemo(() => {
-    const codigos = new Set([...registros.map((r) => r.codigo), ...Object.keys(datos)]);
-    return [...codigos].sort().map((codigo) => ({ codigo, r: registros.find((x) => x.codigo === codigo), d: datos[codigo] }));
-  }, [datos, registros]);
+    const codigos = new Set([...registros.map((r) => r.codigo), ...participantes.map((r) => r.codigo), ...Object.keys(datos)]);
+    return [...codigos].sort().map((codigo) => ({
+      codigo, r: registros.find((x) => x.codigo === codigo), cuenta: participantes.find((x) => x.codigo === codigo), d: datos[codigo],
+    }));
+  }, [datos, participantes, registros]);
 
   const estados = Object.values(datos).map((d) => d.estado);
   const ir = (s: string) => setPestana(s as Seccion);
@@ -249,12 +370,13 @@ function Panel({ desb }: { desb: Desbloqueo }) {
       <div className="tarjeta">
           <h2>Reunir respuestas</h2>
           <p>
-            Las respuestas se leen <strong>en este navegador</strong> con tu clave privada. No se suben a ningún servidor.
+            {MODO === 'real' ? 'Las copias del servidor se descifran en este navegador con tu clave privada.' :
+              'Las respuestas de demostración se leen en este navegador con tu clave privada.'}
           </p>
           <div className="acciones">
-            <button type="button" className="boton" onClick={() => void recolectarEquipo()}>
-              Leer las respuestas guardadas en este equipo
-            </button>
+            {MODO === 'real'
+              ? <button type="button" className="boton" disabled={leyendo} onClick={() => void cargarServidor()}>{leyendo ? 'Leyendo…' : 'Actualizar desde Supabase'}</button>
+              : <button type="button" className="boton" onClick={() => void recolectarEquipo()}>Leer las respuestas guardadas en este equipo</button>}
             <label className="boton secundario" style={{ marginBottom: 0 }}>
               Importar respaldos (.json)
               <input type="file" accept=".json,application/json" multiple className="oculto-visual" onChange={(e) => e.target.files && void importar(e.target.files)} />
@@ -288,6 +410,12 @@ function Panel({ desb }: { desb: Desbloqueo }) {
           </div>
         </div>
   
+          {transferencia && <div className="tarjeta">
+            <h2>Recuperación para {transferencia.participante}</h2>
+            <p>Entrega el archivo cifrado y, por otro canal privado, este código de recuperación.</p>
+            <p className="mono" style={{ overflowWrap: 'anywhere' }}>{transferencia.codigo}</p>
+            <button type="button" className="boton secundario" onClick={() => setTransferencia(null)}>Ocultar código</button>
+          </div>}
           <div className="tarjeta" role="tabpanel">
           <h2>Participantes</h2>
           <div className="desplazable">
@@ -304,7 +432,8 @@ function Panel({ desb }: { desb: Desbloqueo }) {
               </tr>
             </thead>
             <tbody>
-              {lista.map(({ codigo, r, d }) => {
+              {lista.map(({ codigo, r, cuenta, d }) => {
+                const activo = cuenta?.activo;
                 const resumen = d
                   ? Object.entries(d.estado.misiones)
                       .map(([id, x]) => `${id}: ${x?.completados.filter(Boolean).length ?? 0}/${PASOS_MISION.length}`)
@@ -313,12 +442,29 @@ function Panel({ desb }: { desb: Desbloqueo }) {
                 return (
                   <tr key={codigo}>
                     <td className="mono">{codigo}</td>
-                    <td>{r ? (r.tipo === 'reserva' ? 'Reserva' : 'Participante') : 'De un respaldo'}</td>
+                    <td>{activo !== undefined ? (activo ? 'Activo' : 'Inactivo') : r ? (r.tipo === 'reserva' ? 'Reserva' : 'Participante') : 'De un respaldo'}</td>
                     <td>{d ? (d.estado.familiarizacion.completada ? 'Hecha' : 'Pendiente') : '—'}</td>
                     <td>{resumen ?? '—'}</td>
                     <td>{d ? new Date(d.estado.actualizado).toLocaleString('es-CO') : 'Sin datos'}</td>
                     <td>{d?.origen ?? '—'}</td>
                     <td>
+                      {activo !== undefined && <button type="button" className="boton discreto pequeno" disabled={actualizando !== null}
+                        onClick={async () => {
+                          setActualizando(codigo);
+                          try {
+                            await cambiarParticipante(codigo, !activo);
+                            setParticipantes((prev) => prev.map((p) => p.codigo === codigo ? { ...p, activo: !activo } : p));
+                            setMsgs([`${codigo}: acceso ${activo ? 'desactivado' : 'activado'}.`]);
+                          } catch {
+                            setMsgs([`No se pudo cambiar el acceso de ${codigo}.`]);
+                          } finally {
+                            setActualizando(null);
+                          }
+                        }}>{activo ? 'Desactivar' : 'Activar'}</button>}
+                      {d && cuenta?.user_id && (
+                        <button type="button" className="boton discreto pequeno" disabled={preparando}
+                          onClick={() => void prepararRecuperacion(d, cuenta.user_id!)}>Preparar recuperación</button>
+                      )}
                       {d && (
                         <button
                           type="button"
@@ -360,7 +506,7 @@ function Panel({ desb }: { desb: Desbloqueo }) {
                 ))}
             </select>
           </div>
-          {seleccion && datos[seleccion] ? <VistaRespuestas e={datos[seleccion].estado} /> : <p className="texto-suave">Primero reúne respuestas y elige un participante.</p>}
+          {seleccion && datos[seleccion] ? <VistaRespuestas key={seleccion} e={datos[seleccion].estado} /> : <p className="texto-suave">Primero reúne respuestas y elige un participante.</p>}
         </div>
       )}
 
@@ -505,7 +651,7 @@ function VistaMision({ e, id }: { e: EstadoParticipante; id: IdMision }) {
       <details>
         <summary>6. Problema</summary>
         <Respuesta etiqueta="Esquema en palabras" valor={p.problema.esquemaTexto} />
-        {p.problema.dibujo ? (
+        {typeof p.problema.dibujo === 'string' && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(p.problema.dibujo) ? (
           <img src={p.problema.dibujo} alt={`Esquema dibujado por ${e.codigo}`} style={{ maxWidth: '100%', border: '1px solid var(--borde)', borderRadius: 8 }} />
         ) : (
           <Respuesta etiqueta="Dibujo" valor="" />
@@ -550,7 +696,7 @@ function VistaMision({ e, id }: { e: EstadoParticipante; id: IdMision }) {
         <summary>Modalidad de ayuda (registro para describir la intervención)</summary>
         <Respuesta
           etiqueta="Modalidades disponibles durante la misión"
-          valor={['pistas programadas', ...(p.ayuda?.modalidades ?? []).map((m) => (m === 'pistas_y_guia_ia' ? 'Guía con IA' : m === 'pistas_y_guia_simulada' ? 'Guía simulada (demostración)' : 'pistas programadas'))].filter((v, i, a) => a.indexOf(v) === i).join(' · ')}
+          valor={['pistas programadas', ...(p.ayuda?.modalidades ?? []).map((m) => (m === 'pistas_y_guia_ia' ? 'Guía con IA' : m === 'pistas_y_guia_simulada' ? 'Guía simulada (demostración)' : m === 'pistas_y_guia_programada' ? 'Guía programada' : 'pistas programadas'))].filter((v, i, a) => a.indexOf(v) === i).join(' · ')}
         />
         <Respuesta
           etiqueta="Uso de la Guía (solo contadores)"

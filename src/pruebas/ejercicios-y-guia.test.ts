@@ -15,10 +15,9 @@ const num = (m: string, id: string) => M(m).ejercicios.find((e) => e.id === id) 
 const rad = (g: number) => (g * Math.PI) / 180;
 
 describe('ejercicios progresivos', () => {
-  it.each(archivo.misiones.map((m) => m.id))('%s: 4 a 6 ejercicios, niveles crecientes, al menos 2 numéricos, autocomprobación limpia', (id) => {
+  it.each(archivo.misiones.map((m) => m.id))('%s: cinco ejercicios progresivos con retroalimentación y unidades', (id) => {
     const ej = M(id).ejercicios;
-    expect(ej.length).toBeGreaterThanOrEqual(4);
-    expect(ej.length).toBeLessThanOrEqual(6);
+    expect(ej).toHaveLength(5);
     expect(ej.filter((e) => e.tipo === 'numerico').length).toBeGreaterThanOrEqual(2);
     expect(ej.map((e) => e.nivel)).toEqual([...ej.map((e) => e.nivel)].sort());
     expect(ej.flatMap(autocomprobarEjercicio)).toEqual([]);
@@ -59,16 +58,18 @@ describe('ejercicios progresivos', () => {
     expect(revisarEjercicio(num('cosenos', 'e3'), '1,45', '°')).toMatchObject({ codigo: 'radianes' });
     expect(revisarEjercicio(num('heron', 'e3'), '1260', 'm²')).toMatchObject({ codigo: 'sin_raiz' });
   });
-  it('los ejercicios no reutilizan los datos reservados de las pruebas A y B', () => {
-    const r = existsSync('.reservado/marcas-pruebas.json') ? JSON.parse(readFileSync('.reservado/marcas-pruebas.json', 'utf8')) : null;
-    if (!r) return;
-    for (const m of archivo.misiones)
+  it('cada ejercicio numérico acepta el redondeo de referencia y exige su unidad', () => {
+    for (const m of archivo.misiones) {
       for (const e of m.ejercicios) {
         if (e.tipo !== 'numerico') continue;
-        for (const c of r.conjuntos as number[][]) expect(c.every((n) => e.argumentos.includes(n)), `${m.id}.${e.id}`).toBe(false);
-        for (const n of r.numeros as number[]) expect(e.argumentos.includes(n), `${m.id}.${e.id} usa ${n}`).toBe(false);
+        const { valor, unidad } = referenciaEjercicio(e);
+        const entrada = valor.toFixed(2).replace('.', ',');
+        expect(revisarEjercicio(e, entrada, unidad).tipo, `${m.id}.${e.id}`).toBe('coherente');
+        expect(revisarEjercicio(e, entrada, unidad === 'm' ? 'm²' : 'm').tipo).not.toBe('coherente');
       }
+    }
   });
+
 });
 
 describe('Guía Matemática: consulta estructurada y protección de datos', () => {

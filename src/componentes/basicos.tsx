@@ -1,6 +1,6 @@
 import { useId, type ReactNode } from 'react';
 import type { EstadoGuardado } from '../estudiante/SesionContext';
-import { FUNCIONES, MODO } from '../config';
+import { MODO } from '../config';
 import type { Revision } from '../matematica/pitagoras';
 
 export function BandaModo() {
@@ -38,7 +38,7 @@ export function IndicadorGuardado({ estado }: { estado: EstadoGuardado }) {
       <span className="punto" aria-hidden="true" />
       <span>
         {texto}
-        {!FUNCIONES.envioServidor && estado.tipo === 'guardado' && (
+        {MODO === 'demo' && estado.tipo === 'guardado' && (
           <span className="oculto-visual"> No se ha enviado a ningún servidor.</span>
         )}
       </span>

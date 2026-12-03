@@ -4,7 +4,7 @@
  * Antes de consultar, muestra exactamente qué datos se enviarán.
  * Nunca se monta en las pruebas A y B (no existe en esas pantallas).
  */
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Aviso } from '../componentes/basicos';
 import type { ConfigMision } from '../contenido/tipos';
 import type { EstadoMision, ModalidadAyuda } from '../datos/tipos';
@@ -12,12 +12,24 @@ import { ayudaInicial } from '../datos/tipos';
 import { leerNumero } from '../matematica/numeros';
 import { CONCEPTOS, DIFICULTADES, type Concepto, type Dificultad, type Unidad } from '../../supabase/functions/_shared/consulta';
 import { MODO } from '../config';
+import { leerConfiguracionGuia, type ConfigGuia } from '../servicio/guia';
 import { CONCEPTOS_POR_TEMA, construirConsulta, consultarGuia } from './guia';
 
 type Cambiar = (f: (x: EstadoMision) => EstadoMision) => void;
 
 export function GuiaMatematica({ M, paso, p, cambiar }: { M: ConfigMision; paso: number; p: EstadoMision; cambiar: Cambiar }) {
-  const cfg = M.asistente;
+  const [enServidor, setEnServidor] = useState<{ tema: string; config?: ConfigGuia } | null>(null);
+  const [consultando, setConsultando] = useState(false);
+  const real = MODO === 'real';
+  useEffect(() => {
+    if (!real) return;
+    let vigente = true;
+    void leerConfiguracionGuia(M.id)
+      .then((config) => { if (vigente) setEnServidor({ tema: M.id, config: config.get(M.id) }); })
+      .catch(() => { if (vigente) setEnServidor({ tema: M.id }); });
+    return () => { vigente = false; };
+  }, [M.id, real]);
+  const cfg = real ? enServidor?.tema === M.id ? enServidor?.config : undefined : M.asistente;
   const [abierta, setAbierta] = useState(false);
   const [dificultad, setDificultad] = useState<Dificultad>('pista');
   const [concepto, setConcepto] = useState<Concepto>(CONCEPTOS_POR_TEMA[M.id][0]);
@@ -26,7 +38,7 @@ export function GuiaMatematica({ M, paso, p, cambiar }: { M: ConfigMision; paso:
   const [usarResultado, setUsarResultado] = useState(false);
   const [respuesta, setRespuesta] = useState<{ texto: string; origen: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const modalidad: ModalidadAyuda = MODO === 'real' ? 'pistas_y_guia_ia' : 'pistas_y_guia_simulada';
+  const modalidad: ModalidadAyuda = MODO === 'real' ? 'pistas_y_guia_programada' : 'pistas_y_guia_simulada';
   const ayuda = p.ayuda ?? ayudaInicial();
   const usadas = Object.values(ayuda.consultas).reduce((s, n) => s + n, 0);
 
@@ -45,7 +57,7 @@ export function GuiaMatematica({ M, paso, p, cambiar }: { M: ConfigMision; paso:
   }, [dificultad, usarResultado, ejercicio, p, M.problema]);
 
   if (!cfg?.activo) return null;
-  const consulta = construirConsulta({ M, paso, dificultad, concepto, nivel, ejercicio, resultado });
+  const consulta = construirConsulta({ M: { ...M, asistente: cfg }, paso, dificultad, concepto, nivel, ejercicio, resultado });
 
   const registrar = (cambio: (a: typeof ayuda) => typeof ayuda) =>
     cambiar((x) => {
@@ -61,32 +73,40 @@ export function GuiaMatematica({ M, paso, p, cambiar }: { M: ConfigMision; paso:
       setError('Llegaste al límite de consultas a la Guía en esta misión. Sigue con las pistas de la misión o pregunta a tu docente.');
       return;
     }
-    const r = await consultarGuia(M, consulta, ejercicio);
-    if (!r.ok) {
-      registrar((a) => ({ ...a, bloqueadas: a.bloqueadas + 1 }));
-      setError(`La consulta no se envió: ${r.motivo}.`);
-      return;
+    setConsultando(true);
+    try {
+      const r = await consultarGuia(M, consulta, ejercicio);
+      if (!r.ok) {
+        registrar((a) => ({ ...a, bloqueadas: a.bloqueadas + 1 }));
+        setError(`La Guía no está disponible: ${r.motivo}.`);
+        return;
+      }
+      registrar((a) => {
+        const niveles = [...a.niveles] as [number, number, number];
+        niveles[consulta.nivelPista - 1]++;
+        return { ...a, consultas: { ...a.consultas, [dificultad]: (a.consultas[dificultad] ?? 0) + 1 }, niveles };
+      });
+      setRespuesta({ texto: r.texto, origen: r.origen });
+      if (nivel < cfg.nivelMaximo) setNivel((nivel + 1) as 1 | 2 | 3);
+    } catch {
+      setError('No se pudo obtener una pista. Inténtalo de nuevo.');
+    } finally {
+      setConsultando(false);
     }
-    registrar((a) => {
-      const niveles = [...a.niveles] as [number, number, number];
-      niveles[consulta.nivelPista - 1]++;
-      return { ...a, consultas: { ...a.consultas, [dificultad]: (a.consultas[dificultad] ?? 0) + 1 }, niveles };
-    });
-    setRespuesta({ texto: r.texto, origen: r.origen });
-    if (nivel < cfg.nivelMaximo) setNivel((nivel + 1) as 1 | 2 | 3);
   };
 
   return (
     <aside className="tarjeta guia" aria-labelledby="guia-titulo" data-guia="mision">
       <h2 id="guia-titulo">
         Guía Matemática{' '}
-        <span className="insignia demo">{MODO === 'real' ? 'Asistente de IA' : 'Simulación programada · no es IA'}</span>
+        <span className="insignia demo">{real ? 'Pistas programadas · gratuita' : 'Simulación programada · no es IA'}</span>
       </h2>
       {!abierta ? (
         <>
           <p className="texto-suave">
             Te hace preguntas y te da pistas por niveles, sin resolver por ti. No lee lo que escribes en tus respuestas.
           </p>
+          {cfg.indicaciones && <p className="texto-suave">{cfg.indicaciones}</p>}
           <div className="acciones">
             <button type="button" className="boton secundario" onClick={() => setAbierta(true)}>
               Pedir ayuda a la Guía
@@ -154,16 +174,17 @@ export function GuiaMatematica({ M, paso, p, cambiar }: { M: ConfigMision; paso:
             </label>
           )}
           <details>
-            <summary>Ver exactamente qué se enviará</summary>
+            <summary>{real ? 'Ver qué datos usa la Guía' : 'Ver exactamente qué se enviará'}</summary>
             <pre className="mono" data-consulta-guia style={{ whiteSpace: 'pre-wrap', fontSize: '0.8rem' }}>
-              {JSON.stringify(consulta, null, 2)}
+              {JSON.stringify(real ? { tema: consulta.tema, nivel: consulta.nivelPista } : consulta, null, 2)}
             </pre>
             <p className="texto-suave" style={{ fontSize: '0.85rem' }}>
-              Solo tema, momento, idea, tipo de dificultad, nivel y números del enunciado. Nunca tu código, tu nombre ni lo que escribes.
+              {real ? 'Supabase recibe el tema y el nivel para verificar el acceso y el límite. La pista se prepara aquí con el contexto de la actividad.'
+                : 'En la demostración, estos datos se usan en este navegador.'}
             </p>
           </details>
           <div className="acciones">
-            <button type="button" className="boton" onClick={consultar}>
+            <button type="button" className="boton" disabled={consultando} onClick={consultar}>
               Preguntar a la Guía
             </button>
             <button type="button" className="boton discreto" onClick={() => setAbierta(false)}>
@@ -176,7 +197,7 @@ export function GuiaMatematica({ M, paso, p, cambiar }: { M: ConfigMision; paso:
           {error && <Aviso tipo="revisar">{error}</Aviso>}
           {respuesta && (
             <div className="aviso info" role="status" data-respuesta-guia={respuesta.origen}>
-              <strong>{respuesta.origen === 'ia' ? 'Guía (IA):' : 'Guía (simulación programada):'}</strong> {respuesta.texto}
+              <strong>{respuesta.origen === 'programada' ? 'Guía:' : 'Guía (simulación programada):'}</strong> {respuesta.texto}
             </div>
           )}
         </>

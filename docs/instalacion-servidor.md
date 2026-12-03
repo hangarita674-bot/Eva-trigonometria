@@ -1,61 +1,41 @@
-# Instalación del servidor protegido (Supabase)
+# Instalación de EVA 0.5 con Supabase Free
 
-Este servidor guarda los enunciados de las pruebas A y B y las respuestas de las pruebas. También guarda las calificaciones, la bitácora y el servicio de la Guía. La aplicación pública (GitHub Pages) no contiene nada de esto.
+La compilación predeterminada de GitHub Pages abre la demostración, con datos ficticios. El modo real usa Supabase Auth, PostgreSQL y el navegador. La Guía Matemática ofrece pistas programadas y verifica su configuración y límites en PostgreSQL. Puede funcionar con un proyecto Free, sin desplegar funciones de IA ni contratar servicios.
 
-Estado: **diseñado y probado con PostgreSQL local y datos ficticios**. Hay 16 pruebas de permisos y 5 de la Guía en `src/pruebas/servicio-pruebas.test.ts` y `src/pruebas/ejercicios-y-guia.test.ts`. **No se ha creado ningún proyecto real.**
+## Preparar el proyecto
 
-## Por qué Supabase
+1. Crea o selecciona un proyecto del plan **Free**. Usa primero un proyecto de ensayo con participantes e instrumentos ficticios.
+2. Ejecuta en **SQL Editor** las migraciones `0001_eva_pruebas.sql`, `0002_guia_matematica.sql` `0003_eva_05.sql` y `20261203193237_validar_respuestas_y_permisos.sql`, en ese orden. En una base existente, aplica solo las migraciones que falten. Antes de actualizar, exporta la base. Si las dos pruebas aparecen habilitadas en un proyecto anterior, cierra una antes de aplicar el índice de la 0.5.
+3. En la configuración de Data API, agrega `eva` a los esquemas expuestos. Conserva las políticas de fila y los permisos de las migraciones.
+4. Habilita Auth por correo y contraseña y desactiva el registro público. Crea cuentas confirmadas en **Authentication → Users**. Así el acceso funciona sin envíos de invitaciones ni recuperación por correo técnico.
+5. Registra el UUID de la cuenta docente en `eva.docentes` y el UUID de cada participante con su código en `eva.participantes`. Para estudiantes usa el correo técnico formado por el código en minúsculas y el dominio `@participantes.eva`. Entrega las credenciales de forma privada. Usa una contraseña aleatoria distinta por participante, de al menos 16 caracteres. Mantén un código y un UUID exclusivos por participante y usa una cuenta distinta para el docente.
 
-- **Base de datos PostgreSQL con reglas por fila (RLS).** Cada participante solo ve lo suyo, y los enunciados solo se entregan con la prueba habilitada.
-- **Autenticación incluida.** Las contraseñas se guardan cifradas en el servidor, nunca en el navegador.
-- **Funciones de servidor.** Ahí vive la clave del proveedor de IA.
-- **Plan gratuito suficiente para 15 participantes.**
+```sql
+insert into eva.docentes (user_id, nombre_visible) values ('<UUID docente>', 'Docente investigador');
+insert into eva.participantes (codigo, user_id) values ('<CÓDIGO>', '<UUID participante>');
+```
 
-Google Sheets no se usa como control de seguridad.
+## Configurar GitHub Pages
 
-## Pasos (los hace la investigadora; no requieren compartir contraseñas)
+En **Settings → Secrets and variables → Actions → Variables** configura:
 
-1. Crear una cuenta en supabase.com y un proyecto. Para estar cerca de Bogotá, elegir la región São Paulo (`sa-east-1`).
-2. En **SQL Editor**, ejecutar en orden:
-   - `supabase/migrations/0001_eva_pruebas.sql`
-   - `supabase/migrations/0002_guia_matematica.sql`
-3. En **Settings → API → Exposed schemas**, añadir `eva`.
-4. En **Authentication → Providers → Email**:
-   - desactivar «Allow new users to sign up» (las cuentas las crea el docente);
-   - desactivar la confirmación por correo.
-5. **Docente.** Crear el usuario en **Authentication → Users** y luego ejecutar:
-   ```sql
-   insert into eva.docentes (user_id, nombre_visible) values ('<id del usuario>', 'Docente investigador');
-   ```
-6. **Participantes TA-01 a TA-15.**
-   - Por cada código, crear un usuario con correo técnico `ta-01@participantes.eva` y una credencial aleatoria de 12 caracteres.
-   - Entregar la credencial impresa, fuera de la plataforma.
-   - Registrar el código:
-     ```sql
-     insert into eva.participantes (codigo, user_id) values ('TA-01', '<id>');
-     ```
-   - El código no sirve para entrar: hace falta la credencial.
-7. **Instrumentos.** Copiar `scripts/plantilla-instrumentos.sql` a `.reservado/instrumentos.sql` (carpeta excluida de Git). Pegar ahí los enunciados exactos de los Apéndices A y B y las referencias del Apéndice C, y ejecutarlo en el **SQL Editor**. Ese archivo **nunca** se sube a GitHub.
-8. **Guía de IA (opcional, ver `docs/guia-matematica.md`):**
-   ```
-   supabase functions deploy guia-matematica
-   supabase secrets set ANTHROPIC_API_KEY=…
-   ```
-9. **Conectar la aplicación.**
-   - En GitHub, en **Settings → Secrets and variables → Actions**, crear `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY`. La clave «anon» es pública por diseño; la seguridad la dan las reglas por fila.
-   - Nunca usar la clave `service_role` en la aplicación.
-   - Cambiar `MODO` a `'real'` en `src/config.ts`.
+| Variable | Valor |
+|---|---|
+| `VITE_EVA_MODO` | Ausente o `demo` para la demostración. Define `real` solo cuando el piloto esté autorizado. Con ese valor, Pages se publica únicamente por ejecución manual. |
+| `VITE_SUPABASE_URL` | URL HTTPS del proyecto Free. |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | Clave publicable de Supabase, con prefijo `sb_publishable_`. La clave `anon` heredada se admite en compilaciones locales de compatibilidad. |
+| `VITE_EVA_CLAVE_PUBLICA` | JSON de la clave pública RSA del investigador. |
 
-## Antes de recibir datos reales (lista de verificación)
+El panel docente genera el par de claves en el navegador después de verificar el acceso en Supabase. Para la primera generación, ejecuta `npm run dev` en un equipo de confianza con las variables de modo real y de Supabase en `.env.local`. Entra al panel, escribe una frase de paso y genera el par. Añade el JSON público a la variable correspondiente antes de compilar para GitHub Pages. Guarda el archivo privado cifrado y su frase por separado. Las variables `VITE_` forman parte del código descargado por el navegador y deben contener únicamente valores públicos.
 
-- [ ] Prueba completa con 2 o 3 participantes ficticios en los computadores del colegio. Cubre: habilitar, responder, cortar la conexión, recargar, entregar, calificar y exportar.
-- [ ] Revisión de permisos: un participante no ve respuestas de otro, ni solucionarios, ni pruebas cerradas. Repetir en el servidor real las consultas de `servicio-pruebas.test.ts`.
-- [ ] Copias de seguridad: en el plan gratuito, exportar a diario con «Exportar resultados (CSV)» y el respaldo del panel. El plan Pro incluye copias diarias.
-- [ ] Procedimiento de recuperación de credenciales olvidadas: el docente asigna una nueva credencial en Authentication.
-- [ ] Visto bueno del director e institución.
+**Pruebas del pull request** compila en demostración y ejecuta Vitest y Chromium, con GeoGebra local. El workflow de publicación es independiente. Para publicar en modo real, usa **Actions → Publicar en GitHub Pages → Run workflow**, elige la rama `main` y el modo `real`. La publicación falla si falta una de las variables públicas o la autorización en `VITE_EVA_MODO`. La dirección de Pages se conserva.
 
-## Pendiente de desarrollo antes del modo real
+Ejecuta las comprobaciones con marcas oficiales en el equipo de custodia, después de la compilación. El [procedimiento local](verificacion-local-separacion.md) incluye un asistente y el comando `npm run test:reservadas`. Guarda las marcas y los instrumentos fuera de GitHub.
 
-- Pantalla de inicio de sesión contra el servidor, con código y credencial. Hoy el acceso del estudiante funciona con el registro local del modo demostración.
-- Inicio de sesión del docente contra el servidor en el panel.
-- Envío de las evidencias formativas cifradas a `eva.evidencias_formativas`. La tabla y sus reglas ya existen.
+## Instrumentos, evidencias y operación
+
+- Carga los cuatro problemas de cada forma y sus solucionarios solo en Supabase desde el SQL Editor. Copia `scripts/plantilla-instrumentos.sql` a `.reservado/instrumentos.sql` y completa el archivo allí. Mantén A y B cerradas hasta la sesión correspondiente.
+- El panel muestra participantes activos e inactivos, permite cambiar ese estado, lee las evidencias cifradas con la clave privada local, evalúa A/B con rúbrica e historial y exporta resultados, evidencias y bitácora. El editor de actividades conserva su flujo de borrador y publicación en GitHub. La configuración de la Guía se aplica desde Supabase.
+- La sincronización conserva una copia formativa cifrada y versionada por participante. El estudiante puede seguir escribiendo durante una interrupción si la sesión está abierta. Al volver la conexión se reintenta el envío. Para abrir una sesión en otro equipo o tras recargar en modo real se requiere conexión y la misma credencial.
+- Ante un conflicto, el estudiante puede descargar la copia local cifrada y abrir la versión del servidor. Asegura la conservación del archivo antes de resolver la diferencia. Para reabrir las misiones con la contraseña nueva, sigue el procedimiento de archivo y código cifrado del [manual docente](manual-docente.md). Conserva el UUID y las copias cifradas. Si el borrador de A/B quedó solo en el equipo, se requiere la credencial anterior para abrirlo.
+- Antes del piloto, comprueba el plan Free, las cuotas, las exportaciones y el procedimiento de recuperación. Repite con dos cuentas ficticias y una docente en los equipos del colegio. Verifica acceso, aislamiento, reconexión, descarga cifrada, habilitación y entrega de A/B, rúbrica, Guía y exportaciones.

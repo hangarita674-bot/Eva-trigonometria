@@ -18,7 +18,8 @@ import type { EstadoParticipante } from './tipos';
  */
 
 const NOMBRE_BD = 'eva-trigonometria';
-const VERSION_BD = 2;
+const VERSION_BD = 3;
+const ALMACEN_REAL = 'estados-reales';
 const ALMACEN = 'estados';
 /** Datos del modo demostración generados en este navegador (participantes ficticios y clave de prueba). */
 export const ALMACEN_DEMO = 'demo';
@@ -31,6 +32,31 @@ export interface RegistroLocal {
   paraInvestigador: SobreInvestigador;
 }
 
+export interface ControlCopia {
+  cuenta: string;
+  revision: number;
+  envio: string;
+  sincronizado: boolean;
+  envioIntentado?: string;
+}
+
+export type RegistroSincronizable = RegistroLocal & ControlCopia;
+
+export async function leerRegistroReal(cuenta: string): Promise<RegistroSincronizable | undefined> {
+  return (await abrir()).get(ALMACEN_REAL, cuenta);
+}
+
+export async function guardarRegistroReal(registro: RegistroSincronizable) {
+  await (await abrir()).put(ALMACEN_REAL, registro);
+}
+
+export async function actualizarControlReal(cuenta: string, actualizar: (r: RegistroSincronizable) => RegistroSincronizable) {
+  const tx = (await abrir()).transaction(ALMACEN_REAL, 'readwrite');
+  const registro = await tx.store.get(cuenta) as RegistroSincronizable | undefined;
+  if (registro) await tx.store.put(actualizar(registro));
+  await tx.done;
+}
+
 let bd: Promise<IDBPDatabase> | null = null;
 
 export function abrir(): Promise<IDBPDatabase> {
@@ -40,6 +66,9 @@ export function abrir(): Promise<IDBPDatabase> {
       upgrade(db) {
         if (!db.objectStoreNames.contains(ALMACEN)) {
           db.createObjectStore(ALMACEN, { keyPath: 'codigo' });
+        }
+        if (!db.objectStoreNames.contains(ALMACEN_REAL)) {
+          db.createObjectStore(ALMACEN_REAL, { keyPath: 'cuenta' });
         }
         if (!db.objectStoreNames.contains(ALMACEN_DEMO)) {
           db.createObjectStore(ALMACEN_DEMO, { keyPath: 'id' });
@@ -59,6 +88,7 @@ export async function guardarEstado(
   estado: EstadoParticipante,
   claveEstudiante: CryptoKey,
   publica: ClavePublicaInvestigador,
+  controlar?: () => ControlCopia,
 ): Promise<RegistroLocal> {
   const registro: RegistroLocal = {
     codigo: estado.codigo,
@@ -67,6 +97,11 @@ export async function guardarEstado(
     paraEstudiante: await cifrarJSON(claveEstudiante, estado),
     paraInvestigador: await cifrarParaInvestigador(publica, estado),
   };
+  if (controlar) {
+    const sincronizable = { ...registro, ...controlar() };
+    await guardarRegistroReal(sincronizable);
+    return sincronizable;
+  }
   const db = await abrir();
   await db.put(ALMACEN, registro);
   // Verificación de escritura: se relee para confirmar que quedó guardado.

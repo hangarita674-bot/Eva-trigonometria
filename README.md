@@ -1,11 +1,11 @@
-# EVA Trigonometría aplicada · versión 0.4 (prototipo funcional en desarrollo)
+# EVA Trigonometría aplicada · versión 0.5 (prototipo funcional en desarrollo)
 
 Entorno virtual de aprendizaje para la investigación doctoral *Entorno virtual de aprendizaje para resolver problemas de trigonometría aplicada con adultos de jornada nocturna: investigación basada en diseño* (Colegio Aulas Colombianas San Luis IED, Bogotá · Doctorado en Educación, UTEL).
 
 **Dirección pública:** https://hangarita674-bot.github.io/Eva-trigonometria/
 **Presentación para el director:** https://hangarita674-bot.github.io/Eva-trigonometria/#/presentacion
 
-> **Estado:** prototipo funcional en desarrollo, en **modo demostración**. La intervención con estudiantes no se ha realizado. No se almacenan ni transmiten datos reales: los participantes ficticios y la clave del investigador de demostración se generan en el navegador de quien prueba. El pretest A, el postest B, sus solucionarios y la rúbrica **no** están en este repositorio público.
+> **Estado:** la publicación predeterminada sigue en modo demostración con datos ficticios. EVA 0.5 incorpora un modo real configurable con Supabase Free. Los instrumentos reservados y sus solucionarios se cargan exclusivamente en el proyecto protegido.
 
 ## Qué incluye esta versión
 
@@ -18,10 +18,10 @@ Classroom organiza el curso (paquete listo para publicar a mano: `docs/classroom
 | Ruta de 9 pasos: situación, predicción, video, exploración, **ejercicios progresivos (5 por misión, con errores frecuentes diagnosticados)**, reto con interpretación, justificación, comprobación, reflexión y transferencia | Implementada; respuestas calculadas por código y verificadas |
 | Videos | Pitágoras, senos y Herón (Matemáticas profe Alex), pendientes de revisión docente; cosenos e integradora con explicación en texto |
 | GeoGebra | Pitágoras, senos, cosenos y Herón creados y verificados dentro de GeoGebra; explorador propio si falla |
-| **Pruebas A y B** | Pantallas, guardado con control de versión, duración efectiva, entrega, habilitación docente, calificación manual de 4 dimensiones con historial, exportación y comparación descriptiva. **Servidor protegido diseñado y probado con PostgreSQL local** (`supabase/`); sin servidor creado, la versión pública usa problemas **ficticios** |
-| **Guía Matemática** | Consultas estructuradas sin texto libre ni datos personales; función de servidor preparada; **en modo demostración (respuestas programadas, no IA)**. Ficha técnica: `docs/guia-matematica.md` |
-| Panel docente con menú lateral | Panel principal, participantes, respuestas, contenidos y solucionario, evaluación, bitácora IBD, Guía, configuración |
-| Guardado cifrado, sin conexión, respaldo, actualización PWA sin pérdida | Implementado y probado |
+| **Pruebas A y B** | Pantallas, guardado con control de versión, duración efectiva, entrega, habilitación docente, calificación manual de 4 dimensiones con historial, exportación y comparación descriptiva. Servidor protegido. Rúbrica de 0 a 3 en cuatro dimensiones por problema, con máximo de 48 puntos. La demostración usa problemas ficticios |
+| **Guía Matemática** | Pistas programadas gratuitas, configurables por misión desde el panel en modo real. Supabase autoriza las consultas sin recibir el texto de las respuestas. Ficha técnica: `docs/guia-matematica.md` |
+| Panel docente con menú lateral | Acceso docente verificado, panel principal, participantes, evidencias, contenidos, evaluación, bitácora IBD, Guía y configuración |
+| Guardado cifrado, respaldo y PWA | Copia local en ambos modos, sincronización por cuenta y recuperación con un archivo cifrado del investigador en modo real |
 
 Manuales: `docs/manual-estudiante.md`, `docs/manual-docente.md`. Servidor: `docs/instalacion-servidor.md`. Pruebas: `docs/resultados-pruebas.md`. Publicación: `docs/publicacion-y-actualizacion.md`.
 
@@ -29,11 +29,19 @@ Manuales: `docs/manual-estudiante.md`, `docs/manual-docente.md`. Servidor: `docs
 - No hay participantes, credenciales, hashes ni claves en el código. En modo demostración, «Crear participante de demostración» genera un participante DEMO-0n y una credencial que se muestra una sola vez; en el navegador queda solo su hash (PBKDF2).
 - El código seudónimo no sirve para entrar: hace falta la credencial individual.
 - Las respuestas se guardan cifradas en el navegador: una copia con la clave del estudiante y otra con la clave pública del investigador de demostración, generada en ese mismo navegador.
-- Sin servicios de IA ni calificación automática de respuestas abiertas.
+- La Guía funciona con pistas programadas. Las respuestas abiertas se califican manualmente.
 - Una prueba automática revisa que el repositorio no contenga claves privadas, registros de participantes ni endpoints (`src/pruebas/separacion-y-documentacion.test.ts`).
 
-## Separación entre misiones y pruebas A y B
-Los instrumentos A y B no forman parte de este código. Para comprobar que ninguna misión reutiliza sus enunciados, datos o resultados, la prueba de separación lee marcas reservadas desde `.reservado/marcas-pruebas.json` (carpeta excluida por `.gitignore`, solo en el equipo de la investigadora) o desde el secreto `MARCAS_RESERVADAS` de GitHub Actions. Sin esas marcas, la prueba se omite y lo informa.
+## Verificación, pilotaje y publicación
+
+- La validación técnica incluye datos ficticios, permisos SQL, guardado, recuperación y recorridos en Chromium. Los resultados de cada ejecución están en `docs/resultados-pruebas.md` y en los registros del pull request.
+- La Guía da pistas programadas gratuitas. GitHub Pages y Supabase Free son los servicios de funcionamiento de esta versión.
+- Las misiones 2 a 5 requieren revisión didáctica. Quedan pendientes el pilotaje con los equipos del colegio, la reproducción de los videos externos en el lugar y la verificación de separación con las marcas oficiales. Estas pruebas técnicas no miden aprendizaje.
+- El workflow de PR solo prueba. GitHub Pages usa la demostración por defecto. La publicación real exige selección manual desde `main` y configuración explícita, descrita en `docs/instalacion-servidor.md`.
+
+## Separación de los instrumentos
+
+El [procedimiento local de separación](docs/verificacion-local-separacion.md) explica cómo preparar marcas privadas, abrir el asistente y ejecutar las cuatro comprobaciones. Usa los lanzadores `verificar-separacion.cmd` en Windows o `verificar-separacion.command` en macOS. Para una terminal también se conserva `MARCAS_RESERVADAS_ARCHIVO` con `npm run test:reservadas`. GitHub Actions omite la comprobación oficial.
 
 ## Comandos
 
@@ -43,6 +51,7 @@ npm run dev          # desarrollo local
 npm test             # pruebas unitarias y de contenido (Vitest)
 npm run build        # compilación en dist/
 npm run test:e2e     # pruebas en navegador (Playwright)
+npm run test:informe # ejecuta las pruebas y actualiza el informe técnico
 ```
 
 Las pruebas en navegador usan una copia local de GeoGebra (`GGB_PAQUETE`, paquete node-geogebra 1.3.2) porque el entorno de pruebas no tiene internet; sin ella, prueban el explorador alternativo.

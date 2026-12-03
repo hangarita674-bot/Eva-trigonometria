@@ -2,7 +2,7 @@ import { fijarParticipanteDemo, servicioPruebas } from '../servicio';
 import type { InfoPrueba } from '../servicio/tipos';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, Navigate, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { FUNCIONES, MODO } from '../config';
+import { MODO } from '../config';
 import { crearParticipanteDemo } from '../demo/demo';
 import { Aviso, IndicadorGuardado } from '../componentes/basicos';
 import { crearRespaldo, descargarJSON, nombreRespaldo } from '../datos/respaldo';
@@ -12,6 +12,7 @@ import { Familiarizacion } from './Familiarizacion';
 import { MisionGenerica, parteDePaso, partesDe } from './Mision';
 import { ETIQUETA_ESTADO } from '../contenido/estado';
 import type { ArchivoRespaldo } from '../datos/respaldo';
+import type { ArchivoRecuperacion } from '../datos/recuperacion';
 import type { EstadoParticipante } from '../datos/tipos';
 import { PASOS_MISION } from '../datos/tipos';
 import { useSesion, useSesionGlobal } from './SesionContext';
@@ -50,10 +51,14 @@ export function Bienvenida() {
 }
 
 export function Acceso() {
-  const { entrar, sesion } = useSesionGlobal();
+  const { entrar, sesion, respaldoDeRecuperacion } = useSesionGlobal();
   const ubicacion = useLocation();
   const desde = (ubicacion.state as { desde?: string } | null)?.desde;
+  const [codigo, setCodigo] = useState('');
   const [cred, setCred] = useState('');
+  const [archivo, setArchivo] = useState<ArchivoRecuperacion | null>(null);
+  const [codigoTransferencia, setCodigoTransferencia] = useState('');
+  const [errorArchivo, setErrorArchivo] = useState('');
   const [estado, setEstado] = useState<'inicio' | 'verificando' | 'invalida' | 'error'>('inicio');
   const [mensajeError, setMensajeError] = useState('');
 
@@ -63,7 +68,8 @@ export function Acceso() {
     e.preventDefault();
     setEstado('verificando');
     try {
-      const r = await entrar(cred);
+      const recuperacion = archivo && codigoTransferencia ? { archivo, codigoTransferencia } : undefined;
+      const r = await entrar(cred, codigo.trim().toUpperCase(), recuperacion);
       // Con la sesión abierta, <Navigate> lleva a la actividad pedida (una sola navegación).
       if (r !== 'ok') setEstado('invalida');
     } catch (err) {
@@ -79,15 +85,21 @@ export function Acceso() {
         {desde && desde !== '/estudiante' && (
           <p className="texto-suave">Después de entrar irás directamente a la actividad que abriste desde Classroom.</p>
         )}
+        {MODO === 'real' && (
+          <div className="campo">
+            <label htmlFor="codigo">Código de participante</label>
+            <input id="codigo" autoComplete="username" autoCapitalize="characters" spellCheck={false} value={codigo} onChange={(e) => setCodigo(e.target.value)} />
+          </div>
+        )}
         <div className="campo">
           <label htmlFor="credencial">
-            Credencial de acceso <span className="ayuda">12 letras y números, como aparece en tu tarjeta</span>
+            Credencial de acceso {MODO === 'demo' && <span className="ayuda">12 letras y números, como aparece en tu tarjeta</span>}
           </label>
           <input
             id="credencial"
             type="password"
             className="mono"
-            autoComplete="off"
+            autoComplete={MODO === 'real' ? 'current-password' : 'off'}
             autoCapitalize="characters"
             spellCheck={false}
             value={cred}
@@ -99,18 +111,42 @@ export function Acceso() {
             aria-describedby="credencial-estado"
           />
         </div>
+        {MODO === 'real' && <details className="campo">
+          <summary>Recuperar mi trabajo tras cambiar la credencial</summary>
+          <p>Escribe arriba tu nueva credencial. Aquí carga el archivo y el código que te entregó el docente.</p>
+          <label htmlFor="recuperacion-archivo">Archivo de recuperación</label>
+          <input id="recuperacion-archivo" type="file" accept=".json,application/json" onChange={async (e) => {
+            const f = e.target.files?.[0];
+            setArchivo(null);
+            setErrorArchivo('');
+            if (!f) return;
+            try {
+              if (f.size > 4_000_000) throw new Error();
+              setArchivo(JSON.parse(await f.text()));
+            } catch {
+              setErrorArchivo('No se pudo leer el archivo de recuperación.');
+            }
+          }} />
+          <label htmlFor="recuperacion-codigo">Código de recuperación</label>
+          <input id="recuperacion-codigo" type="password" autoComplete="off" value={codigoTransferencia}
+            onChange={(e) => setCodigoTransferencia(e.target.value)} />
+          {errorArchivo && <Aviso tipo="error">{errorArchivo}</Aviso>}
+        </details>}
+        {respaldoDeRecuperacion && <button type="button" className="boton secundario" onClick={() =>
+          descargarJSON(nombreRespaldo(respaldoDeRecuperacion.codigo, 'real'), respaldoDeRecuperacion)
+        }>Descargar la copia cifrada de este equipo</button>}
         <div id="credencial-estado" aria-live="polite">
           {estado === 'verificando' && <Aviso tipo="info">Verificando la credencial. Puede tardar unos segundos…</Aviso>}
           {estado === 'invalida' && (
             <Aviso tipo="revisar">
-              La credencial no corresponde a ningún participante. Revisa letra por letra (no se usan la O, la I, la L, el 0 ni el
-              1) o pide ayuda a tu docente.
+              {MODO === 'real' ? 'Revisa el código y la credencial de participante, o pide ayuda a tu docente.' :
+                'La credencial no corresponde a ningún participante. Revisa letra por letra (no se usan la O, la I, la L, el 0 ni el 1) o pide ayuda a tu docente.'}
             </Aviso>
           )}
           {estado === 'error' && <Aviso tipo="error">No se pudo verificar: {mensajeError}</Aviso>}
         </div>
         <div className="acciones">
-          <button className="boton" type="submit" disabled={estado === 'verificando' || cred.trim().length < 12}>
+          <button className="boton" type="submit" disabled={estado === 'verificando' || (MODO === 'real' ? !codigo.trim() || !cred || Boolean(archivo) !== Boolean(codigoTransferencia.trim()) || Boolean(errorArchivo) : cred.trim().length < 12)}>
             Entrar
           </button>
           <Link className="boton discreto" to="/">
@@ -240,7 +276,9 @@ function useEnLinea() {
 }
 
 function MarcoInterno() {
-  const { guardado, salir, otraPestana } = useSesion();
+  const { guardado, salir, otraPestana, sincronizacion } = useSesion();
+  const [error, setError] = useState('');
+  const [saliendo, setSaliendo] = useState(false);
   const navegar = useNavigate();
   const enLinea = useEnLinea();
   return (
@@ -258,14 +296,28 @@ function MarcoInterno() {
         <button
           type="button"
           className="boton secundario pequeno"
+          disabled={saliendo}
           onClick={async () => {
-            await salir();
-            navegar('/');
+            setSaliendo(true);
+            try {
+              await salir();
+              navegar('/');
+            } catch (e) {
+              setError(e instanceof Error ? e.message : 'No se pudo cerrar la sesión.');
+            } finally {
+              setSaliendo(false);
+            }
           }}
         >
-          Guardar y salir
+          {saliendo ? 'Guardando y cerrando…' : 'Guardar y salir'}
         </button>
       </header>
+      {error && <Aviso tipo="error">{error}</Aviso>}
+      {sincronizacion && <div className="aviso info aviso-franja" role="status">
+        {sincronizacion === 'sincronizada' ? 'Copia cifrada sincronizada.' : sincronizacion === 'conflicto'
+          ? 'Hay otra versión en el servidor. Tu trabajo está en este equipo. Ve a «Mis misiones» para conservarlo y resolver la diferencia.'
+          : 'La copia cifrada está pendiente de sincronización.'}
+      </div>}
       {!enLinea && (
         <div className="aviso info aviso-franja" role="status">
           Sin conexión a internet. Puedes seguir trabajando: tus respuestas se guardan en este equipo. El video y GeoGebra necesitan
@@ -278,7 +330,7 @@ function MarcoInterno() {
           reemplaza a la otra.
         </div>
       )}
-      <Outlet />
+      <div inert={saliendo} style={{ display: 'contents' }}><Outlet /></div>
     </>
   );
 }
@@ -349,7 +401,7 @@ function TarjetaMision({ m }: { m: ConfigMision }) {
 }
 
 export function Tablero() {
-  const { estado } = useSesion();
+  const { estado, cuenta, sincronizacion, usarCopiaServidor, guardarAhora } = useSesion();
   const { actividades } = useContenido();
   const [respaldo, setRespaldo] = useState<string>('');
   const fam = estado.familiarizacion.completada;
@@ -412,7 +464,7 @@ export function Tablero() {
           El respaldo es un archivo cifrado: solo el investigador puede abrirlo. Entrégalo como indique tu docente (memoria USB o
           carpeta compartida).
         </p>
-        {!FUNCIONES.envioServidor && (
+        {MODO === 'demo' && (
           <Aviso tipo="info">El envío automático al investigador está desactivado. Tu trabajo está guardado únicamente en este equipo.</Aviso>
         )}
         <div className="acciones">
@@ -421,7 +473,8 @@ export function Tablero() {
             className="boton secundario"
             onClick={async () => {
               try {
-                const r = await crearRespaldo(estado.codigo);
+                await guardarAhora();
+                const r = await crearRespaldo(estado.codigo, cuenta, estado.actualizado);
                 descargarJSON(nombreRespaldo(estado.codigo, estado.modo), r);
                 setRespaldo(`Respaldo descargado a las ${new Date().toLocaleTimeString('es-CO')}. Revisa la carpeta de descargas.`);
               } catch (e) {
@@ -433,6 +486,18 @@ export function Tablero() {
           </button>
           <BotonClassroom clase="boton discreto" />
         </div>
+        {sincronizacion === 'conflicto' && <button type="button" className="boton secundario" onClick={async () => {
+          try {
+            await guardarAhora();
+            const copia = await crearRespaldo(estado.codigo, cuenta, estado.actualizado);
+            descargarJSON(nombreRespaldo(estado.codigo, estado.modo), copia);
+            if (!window.confirm('Se descargó tu respaldo local. ¿Quieres continuar con la versión del servidor?')) return;
+            await usarCopiaServidor();
+            setRespaldo('Se cargó la versión del servidor.');
+          } catch (e) {
+            setRespaldo(e instanceof Error ? e.message : 'No se pudo recuperar la copia.');
+          }
+        }}>Respaldar este equipo y cargar la copia del servidor</button>}
         <p aria-live="polite" className="texto-suave">
           {respaldo}
         </p>

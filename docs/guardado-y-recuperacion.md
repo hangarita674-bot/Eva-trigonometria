@@ -1,6 +1,8 @@
 # Guardado y recuperación de respuestas
 
-Resumen: cada respuesta se guarda **cifrada en el navegador del equipo** en menos de 0,4 s. El guardado **no depende de internet**. **Nada se envía a un servidor**: el envío está desactivado hasta tu revisión de seguridad. Para cambiar de equipo, el estudiante usa su archivo de respaldo.
+En modo real, EVA conserva una copia cifrada en el equipo y sincroniza otra con Supabase cuando la sesión está abierta y vuelve la conexión. Para retomar en otro equipo, inicia sesión con el mismo código y credencial. Si se editó desde dos equipos, descarga el respaldo local antes de cargar la versión del servidor. La [guía de instalación](instalacion-servidor.md) describe la configuración y recuperación.
+
+El procedimiento que sigue corresponde al modo demostración. Cada respuesta se guarda cifrada en el equipo y el traslado a otro navegador se hace mediante un archivo de respaldo.
 
 ## Cómo funciona
 1. Cada cambio entra en una cola (`src/datos/cola.ts`). Como máximo 400 ms después se escribe en IndexedDB. La espera no se reinicia si la persona sigue escribiendo: aunque escriba sin parar, se guarda al menos cada 0,4 s.

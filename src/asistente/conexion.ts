@@ -5,12 +5,11 @@
  * está únicamente en el servidor.
  */
 import type { ConsultaGuia } from '../../supabase/functions/_shared/consulta';
-import { SUPABASE } from '../servicio';
+import { clienteEva } from '../servicio';
 import type { ResultadoGuia } from './guia';
 
 export async function conexionGuia(c: ConsultaGuia): Promise<ResultadoGuia> {
-  const { createClient } = await import('@supabase/supabase-js');
-  const sb = createClient(SUPABASE.url, SUPABASE.clavePublica);
+  const sb = await clienteEva();
   const { data, error } = await sb.functions.invoke('guia-matematica', { body: c });
   if (error) {
     const motivo = /429/.test(String(error.message)) ? 'Llegaste al límite de consultas de esta misión.' : 'La Guía no está disponible ahora. Usa las pistas de la misión.';
