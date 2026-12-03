@@ -1,0 +1,22 @@
+:root { font: 16px/1.55 system-ui, sans-serif; color: #192c3a; background: #eef2f3; }
+main { margin: 2.2rem auto; max-width: 54rem; padding: 0 1rem; }
+h1 { line-height: 1.15; }
+h2 { margin-top: 0; }
+section { padding: 1.3rem; margin-block: 1.2rem; background: white; border: 1px solid #c8d0d6; border-radius: .65rem; }
+details { margin: 1rem 0; }
+summary { cursor: pointer; font-weight: 650; }
+label { display: block; font-weight: 650; margin-top: .85rem; }
+textarea, input[type=file] { box-sizing: border-box; width: 100%; font: inherit; margin-block: .3rem; }
+textarea { padding: .55rem; border: 1px solid #788c9b; border-radius: .35rem; resize: vertical; }
+fieldset { padding: .65rem 1rem; border: 1px solid #c8d0d6; border-radius: .35rem; min-width: 0; }
+legend { font-weight: 700; }
+.fuentes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: .8rem; }
+button { font: inherit; font-weight: 650; background: #164e74; color: white; border: 1px solid #164e74; border-radius: .38rem; padding: .5rem .85rem; cursor: pointer; }
+button.secundario { background: white; color: #164e74; }
+button:disabled { opacity: .55; cursor: wait; }
+.acciones { display: flex; gap: .65rem; flex-wrap: wrap; }
+.confirmar { margin-block: .75rem; }
+.resultado { border-left: .22rem solid #157556; padding-left: .8rem; }
+.resultado.revision { border-color: #946200; }
+.resultado.error { border-color: #a33b38; }
+[hidden] { display: none !important; }

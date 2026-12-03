@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="eva-sesion" content="__SESION__">
+  <title>Separación de instrumentos · EVA</title>
+  <link rel="stylesheet" href="/estilo.css">
+  <script src="/pantalla.js" defer></script>
+</head>
+<body>
+<main>
+  <h1>Verificar la separación de A y B</h1>
+  <p>Esta página se ejecuta en este computador. Usa material de custodia. Los documentos de texto se leen aquí y las marcas se comprueban solo en el equipo.</p>
+  <section aria-label="Preparación">
+    <h2>1. Preparar o abrir las marcas</h2>
+    <label for="existente">Si ya tienes un archivo privado de marcas, ábrelo aquí</label>
+    <input id="existente" type="file" accept=".json,application/json">
+    <p id="archivo-listo" role="status"></p>
+    <button id="quitar" type="button" class="secundario" hidden>Quitar archivo seleccionado</button>
+    <details id="crear" open>
+      <summary>Preparar un archivo nuevo</summary>
+      <p>Abre las copias de texto de los enunciados y solucionarios o pega frases. Conserva al menos seis frases distintivas en total y representa las dos pruebas y sus soluciones. Escribe una frase por línea.</p>
+      <div id="fuentes"></div>
+      <label for="conjuntos">Conjuntos de datos por problema</label>
+      <p id="ayuda-conjuntos">Una línea por problema. Separa los valores con punto y coma, por ejemplo <code>12,75; 34; 67,5</code>. Incluye al menos un conjunto de tres valores distintos del mismo problema, con algún valor poco habitual.</p>
+      <textarea id="conjuntos" rows="4" aria-describedby="ayuda-conjuntos"></textarea>
+      <label for="numeros">Valores individuales poco habituales (opcional)</label>
+      <p>Escribe un valor por línea. Omite números habituales y constantes. Los valores sueltos y los pares sirven como avisos de revisión.</p>
+      <textarea id="numeros" rows="2" inputmode="decimal"></textarea>
+      <label class="confirmar"><input id="confirmado" type="checkbox"> Revisé las frases y conjuntos. Representan los enunciados y solucionarios de A y B.</label>
+      <button id="guardar" type="button" class="secundario">Descargar marcas privadas</button>
+    </details>
+  </section>
+  <section aria-labelledby="titulo-ejecucion">
+    <h2 id="titulo-ejecucion">2. Ejecutar y leer el informe</h2>
+    <div class="acciones">
+      <button id="verificar" type="button">Verificar separación</button>
+      <button id="informe" type="button" class="secundario" hidden>Descargar informe</button>
+      <button id="cerrar" type="button" class="secundario">Cerrar asistente</button>
+    </div>
+    <p id="estado" role="status" aria-live="polite"></p>
+    <div id="resultado"></div>
+  </section>
+</main>
+</body>
+</html>

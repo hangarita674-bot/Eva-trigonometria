@@ -30,7 +30,7 @@ El panel docente genera el par de claves en el navegador después de verificar e
 
 **Pruebas del pull request** compila en demostración y ejecuta Vitest y Chromium, con GeoGebra local. El workflow de publicación es independiente. Para publicar en modo real, usa **Actions → Publicar en GitHub Pages → Run workflow**, elige la rama `main` y el modo `real`. La publicación falla si falta una de las variables públicas o la autorización en `VITE_EVA_MODO`. La dirección de Pages se conserva.
 
-Ejecuta las comprobaciones con marcas oficiales en el equipo de custodia, después de la compilación. El README documenta `npm run test:reservadas`. Guarda las marcas y los instrumentos fuera de GitHub.
+Ejecuta las comprobaciones con marcas oficiales en el equipo de custodia, después de la compilación. El [procedimiento local](verificacion-local-separacion.md) incluye un asistente y el comando `npm run test:reservadas`. Guarda las marcas y los instrumentos fuera de GitHub.
 
 ## Instrumentos, evidencias y operación
 

@@ -8,98 +8,49 @@
  *    participantes en el código.
  * 3. Documentación: toda ruta citada en README.md y docs/ existe.
  */
-import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { ArchivoActividades } from '../contenido/tipos';
 import { describe, expect, it } from 'vitest';
+import { archivos, archivosRepositorio, escribirInforme, TITULOS, verificarSeparacion } from '../../scripts/verificar-reservadas-core.mjs';
 
-function archivos(dir: string, ext: RegExp): string[] {
-  if (!existsSync(dir)) return [];
-  const out: string[] = [];
-  for (const n of readdirSync(dir)) {
-    const p = join(dir, n);
-    if (statSync(p).isDirectory()) out.push(...archivos(p, ext));
-    else if (ext.test(n)) out.push(p);
-  }
-  return out;
+const rutaPrivada = process.env.GITHUB_ACTIONS === 'true' ? undefined : process.env.MARCAS_RESERVADAS_ARCHIVO || (
+  existsSync('.reservado/marcas-pruebas.json') ? '.reservado/marcas-pruebas.json' : undefined
+);
+if (!rutaPrivada && process.env.EVA_EXIGIR_MARCAS === '1') {
+  throw new Error('Indica MARCAS_RESERVADAS_ARCHIVO con las marcas oficiales custodiadas fuera de GitHub.');
 }
-
-interface Reservado {
-  /** Frases o expresiones literales de los instrumentos A y B. */
-  frases: string[];
-  /** Números que no deben aparecer como datos de las misiones. */
-  numeros?: number[];
-  /** Parejas o tríos de datos que no deben aparecer juntos en una misión. */
-  conjuntos?: number[][];
-}
-function leerReservado(): Reservado | null {
-  const ruta = process.env.MARCAS_RESERVADAS_ARCHIVO;
-  if (ruta || existsSync('.reservado/marcas-pruebas.json')) {
-    return JSON.parse(readFileSync(ruta || '.reservado/marcas-pruebas.json', 'utf8'));
-  }
-  if (process.env.EVA_EXIGIR_MARCAS === '1') {
-    throw new Error('Indica MARCAS_RESERVADAS_ARCHIVO con las marcas oficiales custodiadas fuera de GitHub.');
-  }
-  return null;
-}
-
-const reservado = leerReservado();
-const rastreados = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' }).split('\0').filter(Boolean);
+const rastreados = archivosRepositorio();
+const filtrar = (dir: string, ext: RegExp) => archivos(dir).filter((ruta: string) => ext.test(ruta));
 const publicables = [
-  ...archivos('src', /\.(ts|tsx|json|css)$/),
-  ...archivos('public', /\.(json|js|html|svg|webmanifest)$/),
-  ...archivos('docs', /\.md$/),
-  ...archivos('scripts', /\.(mjs|js|html)$/),
-  ...archivos('e2e', /\.ts$/),
+  ...filtrar('src', /\.(ts|tsx|json|css)$/),
+  ...filtrar('public', /\.(json|js|html|svg|webmanifest)$/),
+  ...filtrar('docs', /\.md$/),
+  ...filtrar('scripts', /\.(mjs|js|html)$/),
+  ...filtrar('e2e', /\.ts$/),
   'README.md',
   'index.html',
 ];
 
-describe.skipIf(!reservado)('separación entre actividades formativas y pruebas A y B (marcas reservadas)', () => {
-  const r = reservado!;
-  it('hay marcas distintas para comprobar', () => {
-    expect(new Set(r.frases.map((marca) => marca.trim()).filter((marca) => marca.length >= 12)).size).toBeGreaterThan(5);
-  });
-  const marcas = r?.frases ?? [];
-  const normalizar = (texto: string) => texto.replace(/\\u([a-f0-9]{4})/gi, (_, hexadecimal: string) =>
-    String.fromCharCode(parseInt(hexadecimal, 16))).replace(/\\["']/g, (x) => x.slice(1)).normalize('NFC');
-  const coincidencias = (rutas: string[]) => rutas.filter((ruta) => {
-    const contenido = normalizar(readFileSync(ruta, 'utf8'));
-    return marcas.some((marca) => marca.trim().length >= 12 && contenido.includes(marca.trim().normalize('NFC')));
-  });
-
-  it('ni el repositorio ni los archivos públicos contienen las marcas oficiales', () => {
-    expect(coincidencias([...new Set([...rastreados, ...archivos('public', /./)])].filter(existsSync))).toEqual([]);
-  });
-  it('el paquete JavaScript y demás archivos de dist tampoco contienen las marcas', () => {
-    const comp = archivos('dist', /./);
-    expect(comp.some((f) => f.endsWith('.js')), 'Ejecuta npm run build antes de verificar la separación').toBe(true);
-    expect(coincidencias(comp)).toEqual([]);
-  });
-  it('ninguna misión reutiliza los datos ni los resultados de las pruebas', () => {
-    const act = JSON.parse(readFileSync('public/contenido/actividades.json', 'utf8')) as ArchivoActividades;
-    for (const m of act.misiones) {
-      const grupos = [
-        Object.values(m.problema?.datos ?? {}),
-        ...m.ejercicios.flatMap((e) => e.tipo === 'numerico' ? [e.argumentos] : []),
-      ];
-      for (const grupo of grupos) {
-        for (const n of r.numeros ?? []) expect(grupo.includes(n), `${m.id}: dato reservado`).toBe(false);
-        for (const c of r.conjuntos ?? []) expect(c.every((n) => grupo.includes(n)), `${m.id}: conjunto reservado`).toBe(false);
-      }
+describe.skipIf(!rutaPrivada)('separación entre actividades formativas y pruebas A y B (marcas reservadas)', () => {
+  if (!rutaPrivada) {
+    for (const titulo of TITULOS) {
+      it.skip(titulo, () => {});
     }
-  });
-});
-
-describe('sin marcas reservadas', () => {
-  it.runIf(!reservado)('aviso: la comprobación de separación no se ejecutó (faltan las marcas locales)', () => {
-    expect(reservado).toBeNull();
-  });
+    return;
+  }
+  const informe = verificarSeparacion(rutaPrivada);
+  if (process.env.EVA_INFORME_RESERVADAS) escribirInforme(process.env.EVA_INFORME_RESERVADAS, informe);
+  for (const p of informe.comprobaciones) {
+    it.skipIf(p.estado === 'No ejecutada')(p.titulo, () => {
+      expect(['Aprobada', 'Revisar'].includes(p.estado), p.detalle +
+        (p.coincidencias.length ? ` Coincidencias: ${p.coincidencias.map((c) => `${c.marca} en ${c.ruta}`).join(', ')}` : ''),
+      ).toBe(true);
+    });
+  }
 });
 
 describe('seguridad del repositorio público', () => {
-  const todo = [...publicables, ...archivos('.github', /\.ya?ml$/), 'vite.config.ts', 'package.json'].filter(existsSync);
+  const todo = [...publicables, ...filtrar('.github', /\.ya?ml$/), 'vite.config.ts', 'package.json'].filter(existsSync);
   it('no hay claves privadas (PEM ni JWK con componentes privados)', () => {
     for (const f of todo) {
       const t = readFileSync(f, 'utf8');
@@ -126,11 +77,11 @@ describe('seguridad del repositorio público', () => {
     expect(c).toMatch(/fotoCuaderno:\s*false/);
   });
   it('no hay archivos reservados incluidos en el índice de Git ni en la compilación', () => {
-    const sensibles = /(^|\/)(\.reservado|datos-reales)\/|(^|\/)(instrumentos\.sql|marcas-pruebas\.json|(?:eva-privada|recuperacion|respaldo|actividades-formativas|bitacora-ibd)-[^/]+\.json|eva-resultados-pruebas-[^/]+\.csv)$/i;
-    expect([...rastreados, ...archivos('dist', /./)].filter((f) => sensibles.test(f))).toEqual([]);
+    const sensibles = /(^|\/)(\.reservado|datos-reales)\/|(^|\/)(instrumentos\.sql|marcas-pruebas\.json|informe-separacion\.json|(?:eva-privada|recuperacion|respaldo|actividades-formativas|bitacora-ibd)-[^/]+\.json|eva-resultados-pruebas-[^/]+\.csv)$/i;
+    expect([...rastreados, ...filtrar('dist', /./)].filter((f) => sensibles.test(f))).toEqual([]);
   });
   it.skipIf(!existsSync('dist/index.html'))('la compilación excluye SQL y los datos de las pruebas técnicas', () => {
-    const dist = archivos('dist', /./);
+    const dist = filtrar('dist', /./);
     expect(dist.filter((f) => /\.sql$|\.map$|cred-alojadas|migraciones|ensayo-alojado/.test(f))).toEqual([]);
     expect(dist.filter((f) => /\.(js|json|html)$/.test(f) &&
       /ENUNCIADO-FICTICIO-[AB][0-9]|SOLUCION-FICTICIA-[AB][0-9]|credencial-ficticia-restablecida/.test(readFileSync(f, 'utf8')))).toEqual([]);
@@ -141,7 +92,7 @@ describe('seguridad del repositorio público', () => {
 });
 
 describe('la documentación solo cita archivos que existen', () => {
-  const docs = ['README.md', ...archivos('docs', /\.md$/)];
+  const docs = ['README.md', ...filtrar('docs', /\.md$/)];
   const rutas = new Set<string>();
   for (const d of docs) {
     const t = readFileSync(d, 'utf8');

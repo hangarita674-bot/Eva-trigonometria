@@ -41,12 +41,7 @@ Manuales: `docs/manual-estudiante.md`, `docs/manual-docente.md`. Servidor: `docs
 
 ## Separación de los instrumentos
 
-Conserva los instrumentos A y B y sus solucionarios en Supabase, con las pruebas cerradas hasta su aplicación. Para verificar que las misiones no reutilicen material reservado, prepara un archivo local `marcas-pruebas.json` con frases distintivas de ambas formas y sus soluciones, además de números y conjuntos exclusivos cuando corresponda. Usa `frases` para la lista de textos, `numeros` para valores individuales y `conjuntos` para listas de valores. Guárdalo fuera del repositorio o dentro de `.reservado/`, excluida por Git. La CI omite expresamente esta verificación oficial. La ejecución local estricta exige las marcas y comprueba el árbol de Git y la compilación.
-
-```bash
-npm run build
-MARCAS_RESERVADAS_ARCHIVO=/ruta/privada/marcas-pruebas.json npm run test:reservadas
-```
+El [procedimiento local de separación](docs/verificacion-local-separacion.md) explica cómo preparar marcas privadas, abrir el asistente y ejecutar las cuatro comprobaciones. Usa los lanzadores `verificar-separacion.cmd` en Windows o `verificar-separacion.command` en macOS. Para una terminal también se conserva `MARCAS_RESERVADAS_ARCHIVO` con `npm run test:reservadas`. GitHub Actions omite la comprobación oficial.
 
 ## Comandos
 

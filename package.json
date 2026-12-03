@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "test:reservadas": "EVA_EXIGIR_MARCAS=1 vitest run src/pruebas/separacion-y-documentacion.test.ts",
+    "test:reservadas": "node scripts/verificar-reservadas.mjs",
+    "asistente:reservadas": "node scripts/asistente-reservadas.mjs",
     "test:informe": "npm run build && mkdir -p resultados && (vitest run --reporter=default --reporter=json --outputFile.json=resultados/unitarias.json; vitest_status=$?; PLAYWRIGHT_JSON_OUTPUT_NAME=resultados/navegador.json playwright test --reporter=list,json; playwright_status=$?; node scripts/informe-pruebas.mjs && test $vitest_status -eq 0 && test $playwright_status -eq 0)"
   },
   "dependencies": {
