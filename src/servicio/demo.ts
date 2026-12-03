@@ -8,6 +8,7 @@
  */
 import { abrir, ALMACEN_DEMO } from '../datos/almacen';
 import {
+  DURACION_PRUEBA_MIN,
   ErrorServicio,
   type Calificacion,
   type CambioCalificacion,
@@ -59,7 +60,7 @@ const CLAVE = 'pruebas-demo';
 const INSTRUCCIONES = 'Resuelve individualmente los cuatro problemas. Puedes usar calculadora científica básica. No hay pistas, videos ni GeoGebra.';
 
 function inicial(): EstadoDemo {
-  const p = (id: IdPrueba, nombre: string): InfoPrueba => ({ id, nombre, estado: 'cerrada', duracionMin: 60, instrucciones: INSTRUCCIONES });
+  const p = (id: IdPrueba, nombre: string): InfoPrueba => ({ id, nombre, estado: 'cerrada', duracionMin: DURACION_PRUEBA_MIN, instrucciones: INSTRUCCIONES });
   return {
     pruebas: { A: p('A', 'Prueba inicial (forma A) · demostración'), B: p('B', 'Prueba final (forma B) · demostración') },
     historial: [],

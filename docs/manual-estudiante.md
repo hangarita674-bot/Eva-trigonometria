@@ -26,7 +26,7 @@ Cada misión tiene 9 pasos en 3 partes de 15 a 25 minutos:
 
 ## Pruebas inicial y final
 - Solo se abren cuando el docente las habilita.
-- Duran unos 60 minutos y puedes usar calculadora.
+- Tienes 45 minutos efectivos en cada prueba, dentro de una sesión de 50 minutos. Puedes usar calculadora científica básica.
 - **No hay** videos, GeoGebra, pistas ni Guía.
 - Escribe en cada problema: datos, croquis, procedimiento y por qué, cálculos, resultado con unidades y comprobación.
 - Al terminar, pulsa **Entregar la prueba**. Después no se puede cambiar.

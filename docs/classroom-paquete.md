@@ -41,7 +41,7 @@ Dirección base: `https://hangarita674-bot.github.io/Eva-trigonometria/`
 - **Propósito:** reducir barreras técnicas; no se califica.
 - **Recurso:** `#/mision/familiarizacion`.
 - **Evidencia:** completar la práctica.
-- **Duración:** 15 min.
+- **Duración:** 15 min como práctica opcional fuera de la sesión 1. La familiarización de la sesión 1 dura 5 min.
 
 **0.6 Material: Recomendaciones de uso**
 - **Texto:** «En computador, usa Chrome actualizado. En teléfono, gira la pantalla para GeoGebra o usa el explorador de la plataforma. Si se corta la conexión, sigue trabajando: se guarda en el equipo. Al cambiar de computador, descarga tu respaldo.»
@@ -52,7 +52,7 @@ Dirección base: `https://hangarita674-bot.github.io/Eva-trigonometria/`
 **1.1 Material: Instrucciones de la prueba inicial**
 - **Texto:**
   - «Prueba individual de cuatro problemas.»
-  - «Tiempo previsto: 60 minutos. Calculadora científica básica permitida.»
+  - «Tiempo efectivo: 45 minutos dentro de la sesión de 50 minutos. Calculadora científica básica permitida.»
   - «No hay videos, GeoGebra, pistas ni asistente.»
   - «Para cada problema escribe: datos e incógnita, croquis, procedimiento y por qué, cálculos, resultado con unidades y comprobación.»
 - **Propósito:** describir el punto de partida, no calificar el curso.
@@ -61,7 +61,7 @@ Dirección base: `https://hangarita674-bot.github.io/Eva-trigonometria/`
 **1.2 Tarea: Prueba inicial (forma A)**
 - **Recurso:** `#/prueba/A`. Solo funciona cuando el docente la habilita en el panel.
 - **Evidencia:** respuestas en la plataforma.
-- **Duración:** 60 min.
+- **Duración:** 45 min efectivos dentro de la sesión de 50 min.
 - **Advertencia:** **no adjuntar enunciados en Classroom.**
 
 **1.3 Material para el docente (no visible a estudiantes)**
@@ -181,7 +181,7 @@ Publicación solo para el docente: registrar en el panel, en «Investigación (I
 
 **7.2 Tarea: Prueba final (forma B)**
 - **Recurso:** `#/prueba/B`, habilitada por el docente.
-- **Duración:** 60 min.
+- **Duración:** 45 min efectivos dentro de la sesión de 50 min.
 - **Advertencia:** no adjuntar enunciados.
 
 ## Tema 8. Cierre y reflexión

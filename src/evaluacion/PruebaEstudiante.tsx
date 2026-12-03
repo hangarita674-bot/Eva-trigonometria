@@ -15,6 +15,7 @@ import { useSesion } from '../estudiante/SesionContext';
 import { fijarParticipanteDemo, servicioPruebas } from '../servicio';
 import {
   CAMPOS_PROBLEMA,
+  DURACION_PRUEBA_MIN,
   ErrorServicio,
   MENSAJE_ERROR,
   type Campos,
@@ -129,7 +130,7 @@ function Prueba({ id }: { id: IdPrueba }) {
         )}
         <h2>Condiciones</h2>
         <ul>
-          <li>Trabajo individual. Tiempo previsto: {info?.duracionMin ?? 60} minutos.</li>
+          <li>Trabajo individual. Tiempo previsto: {info?.duracionMin ?? DURACION_PRUEBA_MIN} minutos.</li>
           <li>Puedes usar calculadora científica básica.</li>
           <li>No hay videos, GeoGebra, pistas ni asistente durante la prueba.</li>
           <li>Para cada problema escribe los datos, un croquis, el procedimiento y por qué, los cálculos, el resultado con unidades y cómo lo comprobaste.</li>
