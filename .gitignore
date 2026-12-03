@@ -25,6 +25,7 @@ dist-ssr
 
 # Nunca subir datos reales ni claves reales
 *.evakey.json
+eva-privada-*.json
 datos-reales/
 respaldo-TA-*.json
 test-results/

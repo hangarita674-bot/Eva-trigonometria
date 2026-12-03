@@ -2,7 +2,7 @@ import { VERSION_EVA } from '../config';
 import type { SobreAES, SobreInvestigador } from '../seguridad/cripto';
 import type { RegistroParticipante } from '../seguridad/credenciales';
 import { obtenerRegistros } from './proveedores';
-import { leerRegistro } from './almacen';
+import { leerRegistro, leerRegistroReal } from './almacen';
 
 export interface ArchivoRespaldo {
   formato: 'EVA-respaldo-v1';
@@ -30,8 +30,8 @@ export function descargarJSON(nombre: string, contenido: unknown) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export async function crearRespaldo(codigo: string): Promise<ArchivoRespaldo> {
-  const r = await leerRegistro(codigo);
+export async function crearRespaldo(codigo: string, cuenta?: string): Promise<ArchivoRespaldo> {
+  const r = cuenta ? await leerRegistroReal(cuenta) : await leerRegistro(codigo);
   if (!r) throw new Error('Todavía no hay nada guardado en este equipo.');
   return {
     formato: 'EVA-respaldo-v1',

@@ -3,11 +3,12 @@
  *  - arma la consulta estructurada a partir de la configuración de la misión
  *    (nunca a partir del texto que escribe el estudiante);
  *  - en modo demostración responde con textos PROGRAMADOS (no es IA);
- *  - en modo real envía la consulta al servicio de servidor.
+ *  - en modo real pide autorización a Supabase y genera la pista en el navegador.
  */
 import type { ConfigMision } from '../contenido/tipos';
 import { CALCULOS, type Ejercicio } from '../misiones/ejercicios';
 import { MODO } from '../config';
+import { autorizarGuia } from '../servicio/guia';
 import {
   CONCEPTOS,
   validarConsulta,
@@ -129,16 +130,18 @@ export function responderDemo(M: ConfigMision, c: ConsultaGuia, ejercicio: Ejerc
   return partes.filter(Boolean).join(' ');
 }
 
-export type ResultadoGuia = { ok: true; texto: string; origen: 'simulacion' | 'ia' } | { ok: false; motivo: string };
+export type ResultadoGuia = { ok: true; texto: string; origen: 'simulacion' | 'programada' | 'ia' } | { ok: false; motivo: string };
 
 /** Envía (o simula) la consulta. Valida SIEMPRE antes de cualquier envío. */
 export async function consultarGuia(M: ConfigMision, c: ConsultaGuia, ejercicio: Ejercicio | null): Promise<ResultadoGuia> {
   const v = validarConsulta(c);
   if (!v.ok) return { ok: false, motivo: v.motivo };
-  const { servidorConfigurado } = await import('../servicio');
-  if (MODO === 'real' && servidorConfigurado()) {
-    const { conexionGuia } = await import('./conexion');
-    return conexionGuia(v.consulta);
+  if (MODO === 'real') {
+    const motivo = await autorizarGuia(v.consulta.tema, v.consulta.nivelPista);
+    if (motivo) return { ok: false, motivo };
   }
-  return { ok: true, texto: responderDemo(M, v.consulta, ejercicio), origen: 'simulacion' };
+  return {
+    ok: true, texto: responderDemo(M, v.consulta, ejercicio),
+    origen: MODO === 'real' ? 'programada' : 'simulacion',
+  };
 }

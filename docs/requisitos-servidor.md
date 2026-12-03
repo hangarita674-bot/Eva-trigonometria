@@ -1,5 +1,8 @@
 # Requisitos antes de activar el almacenamiento real (Apps Script + Sheets)
 
+EVA 0.5 usa [Supabase](instalacion-servidor.md) para el almacenamiento real. Esta página conserva el diseño anterior de Apps Script y Sheets como antecedente.
+
+
 El envío está **desactivado** (`FUNCIONES.envioServidor = false`). Antes de activarlo deben cumplirse y revisarse los siguientes puntos.
 
 | Control | Diseño propuesto | Estado |

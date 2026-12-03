@@ -129,7 +129,7 @@ export const PASOS_MISION = [
   'Reflexión',
 ] as const;
 
-export type ModalidadAyuda = 'pistas_programadas' | 'pistas_y_guia_simulada' | 'pistas_y_guia_ia';
+export type ModalidadAyuda = 'pistas_y_guia_programada' | 'pistas_programadas' | 'pistas_y_guia_simulada' | 'pistas_y_guia_ia';
 export interface RegistroAyuda {
   /** Modalidades que estuvieron disponibles durante la misión. */
   modalidades: ModalidadAyuda[];

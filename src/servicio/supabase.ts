@@ -1,8 +1,8 @@
 /**
- * Servicio de pruebas sobre Supabase (modo real, desactivado hasta validar).
+ * Servicio de pruebas sobre Supabase (modo real).
  * Solo usa la URL del proyecto y la clave «anon» (pública por diseño en
  * Supabase): la seguridad la imponen las reglas de fila y las funciones de
- * supabase/migrations/0001_eva_pruebas.sql. Nunca se usa la clave
+ * las migraciones SQL de Supabase. Nunca se usa la clave
  * «service_role» en el navegador.
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -24,7 +24,7 @@ import {
 /** Traduce los errores de PostgreSQL/PostgREST a códigos de la interfaz. */
 export function traducirError(e: { message?: string; code?: string } | null): ErrorServicio {
   const m = e?.message ?? '';
-  for (const c of ['acceso_denegado', 'prueba_no_habilitada', 'intento_cerrado', 'conflicto_version', 'otra_prueba_habilitada'] as const) {
+  for (const c of ['acceso_denegado', 'prueba_no_habilitada', 'intento_cerrado', 'conflicto_version', 'otra_prueba_habilitada', 'instrumento_incompleto'] as const) {
     if (m.includes(c)) return new ErrorServicio(c);
   }
   if (/Failed to fetch|NetworkError|network/i.test(m)) return new ErrorServicio('sin_conexion');

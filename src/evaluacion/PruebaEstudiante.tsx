@@ -8,6 +8,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Aviso, CampoTexto } from '../componentes/basicos';
+import { ColaGuardado } from '../datos/cola';
+import { cifrarJSON, descifrarJSON } from '../seguridad/cripto';
 import { LienzoDibujo } from '../componentes/LienzoDibujo';
 import { useSesion } from '../estudiante/SesionContext';
 import { fijarParticipanteDemo, servicioPruebas } from '../servicio';
@@ -35,7 +37,7 @@ export function RutaPrueba() {
   const sesion = useSesion();
   fijarParticipanteDemo(sesion.estado.codigo);
   if (id !== 'A' && id !== 'B') return <Aviso tipo="error">Esta prueba no existe.</Aviso>;
-  return <Prueba id={id} />;
+  return <Prueba key={id} id={id} />;
 }
 
 function Prueba({ id }: { id: IdPrueba }) {
@@ -43,6 +45,7 @@ function Prueba({ id }: { id: IdPrueba }) {
   const [abierta, setAbierta] = useState<PruebaAbierta | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [entregada, setEntregada] = useState<number | null>(null);
+  const [abriendo, setAbriendo] = useState(false);
 
   useEffect(() => {
     servicioPruebas()
@@ -53,11 +56,14 @@ function Prueba({ id }: { id: IdPrueba }) {
 
   const comenzar = async () => {
     setError(null);
+    setAbriendo(true);
     try {
       const s = await servicioPruebas();
       setAbierta(await s.abrirPrueba(id, navigator.userAgent.slice(0, 120)));
     } catch (e) {
       setError(e instanceof ErrorServicio ? MENSAJE_ERROR[e.codigo] : String(e));
+    } finally {
+      setAbriendo(false);
     }
   };
 
@@ -100,7 +106,7 @@ function Prueba({ id }: { id: IdPrueba }) {
         </ul>
         {info?.instrucciones && <p>{info.instrucciones}</p>}
         <div className="acciones">
-          <button type="button" className="boton" disabled={info?.estado !== 'habilitada'} onClick={comenzar}>
+          <button type="button" className="boton" disabled={abriendo || info?.estado !== 'habilitada'} onClick={comenzar}>
             Comenzar la prueba
           </button>
           <Link className="boton secundario" to="/estudiante">
@@ -113,30 +119,47 @@ function Prueba({ id }: { id: IdPrueba }) {
 }
 
 function PruebaEnCurso({ abierta, onEntregada }: { abierta: PruebaAbierta; onEntregada: (s: number) => void }) {
-  const [respuestas, setRespuestas] = useState<Record<number, RespuestaProblema>>(() => {
-    const base: Record<number, RespuestaProblema> = {};
-    for (const p of abierta.problemas) base[p.numero] = { numero: p.numero, campos: {}, croquis: null, version: 0 };
-    for (const r of abierta.respuestas) base[r.numero] = r;
-    // Copia local pendiente de envío (si se cortó la conexión)
-    try {
-      const local = JSON.parse(localStorage.getItem(CLAVE_LOCAL(abierta.intentoId)) ?? 'null') as Record<number, RespuestaProblema> | null;
-      if (local) for (const r of Object.values(local)) base[r.numero] = { ...r, version: base[r.numero]?.version ?? r.version };
-    } catch {
-      /* sin almacenamiento local */
-    }
-    return base;
-  });
+  const { claveBorrador } = useSesion();
+  const [respuestas, setRespuestas] = useState<Record<number, RespuestaProblema>>(() => ({
+    ...Object.fromEntries(abierta.problemas.map((p) => [p.numero, { numero: p.numero, campos: {}, croquis: null, version: 0 }])),
+    ...Object.fromEntries(abierta.respuestas.map((r) => [r.numero, r])),
+  }));
   const [actual, setActual] = useState(abierta.problemas[0]?.numero ?? 1);
   const [envio, setEnvio] = useState<EstadoEnvio>('guardado');
   const [mensaje, setMensaje] = useState<string | null>(null);
   const [segundos, setSegundos] = useState(abierta.segundosActivos);
   const [confirmar, setConfirmar] = useState(false);
+  const [entregando, setEntregando] = useState(false);
+  const [cargandoBorrador, setCargandoBorrador] = useState(true);
   const pendientes = useRef(new Set<number>());
   const temporizador = useRef<number | null>(null);
+  const curso = useRef<Promise<void> | null>(null);
   const segRef = useRef(segundos);
   segRef.current = segundos;
   const resRef = useRef(respuestas);
-  resRef.current = respuestas;
+
+  const [respaldo] = useState(() => new ColaGuardado<RespuestaProblema[]>(async (datos) => {
+    const nombre = CLAVE_LOCAL(abierta.intentoId);
+    if (!datos.length) {
+      localStorage.removeItem(nombre);
+      return;
+    }
+    const clave = claveBorrador();
+    if (!abierta.ficticia && !clave) throw new Error('Se cerró la sesión.');
+    const contenido = abierta.ficticia ? datos : await cifrarJSON(clave!, datos);
+    localStorage.setItem(nombre, JSON.stringify(contenido));
+  }));
+
+  const guardarLocal = useCallback(async () => {
+    respaldo.encolar([...pendientes.current].map((n) => resRef.current[n]));
+    try {
+      await respaldo.vaciar();
+      return true;
+    } catch {
+      setMensaje('No se pudo guardar el borrador en este equipo. Mantén esta pestaña abierta y vuelve a intentar el envío.');
+      return false;
+    }
+  }, [respaldo]);
 
   // Duración efectiva: solo cuenta con la página visible.
   useEffect(() => {
@@ -146,77 +169,114 @@ function PruebaEnCurso({ abierta, onEntregada }: { abierta: PruebaAbierta; onEnt
     return () => window.clearInterval(t);
   }, []);
 
-  const enviar = useCallback(async () => {
-    if (!pendientes.current.size) return;
-    setEnvio('guardando');
-    const s = await servicioPruebas();
-    for (const n of [...pendientes.current]) {
-      const r = resRef.current[n];
-      try {
-        const version = await s.guardarRespuesta(abierta.intentoId, r, segRef.current);
-        pendientes.current.delete(n);
-        setRespuestas((prev) => ({ ...prev, [n]: { ...prev[n], version } }));
-        resRef.current = { ...resRef.current, [n]: { ...resRef.current[n], version } };
-      } catch (e) {
-        const err = e instanceof ErrorServicio ? e : new ErrorServicio('desconocido', String(e));
-        if (err.codigo === 'sin_conexion') {
-          setEnvio('pendiente');
-        } else {
-          setEnvio('error');
-          setMensaje(MENSAJE_ERROR[err.codigo]);
+  const enviar = useCallback(() => {
+    if (curso.current) return curso.current;
+    if (!pendientes.current.size) return Promise.resolve();
+    const procesar = async () => {
+      setEnvio('guardando');
+      const s = await servicioPruebas();
+      while (pendientes.current.size) {
+        const n = pendientes.current.values().next().value!;
+        const r = resRef.current[n];
+        try {
+          const version = await s.guardarRespuesta(abierta.intentoId, r, segRef.current);
+          const cambioDuranteEnvio = resRef.current[n] !== r;
+          if (!cambioDuranteEnvio) pendientes.current.delete(n);
+          resRef.current = { ...resRef.current, [n]: { ...resRef.current[n], version } };
+          setRespuestas(resRef.current);
+          await guardarLocal();
+        } catch (e) {
+          const err = e instanceof ErrorServicio ? e : new ErrorServicio('desconocido');
+          const copiaLocal = await guardarLocal();
+          setEnvio(err.codigo === 'sin_conexion' && copiaLocal ? 'pendiente' : 'error');
+          if (err.codigo !== 'sin_conexion' && copiaLocal) setMensaje(MENSAJE_ERROR[err.codigo]);
+          return;
         }
-        return;
+      }
+      setEnvio('guardado');
+      setMensaje(null);
+    };
+    curso.current = procesar().finally(() => { curso.current = null; });
+    return curso.current;
+  }, [abierta.intentoId, guardarLocal]);
+
+  useEffect(() => {
+    let vigente = true;
+    async function leerBorrador() {
+      try {
+        const bruto = localStorage.getItem(CLAVE_LOCAL(abierta.intentoId));
+        if (!bruto) return;
+        const valor = JSON.parse(bruto);
+        const clave = claveBorrador();
+        const local = abierta.ficticia ? Object.values(valor) as RespuestaProblema[]
+          : await descifrarJSON<RespuestaProblema[]>(clave!, valor);
+        if (!vigente) return;
+        for (const r of local) {
+          const remota = resRef.current[r.numero];
+          if (!remota) continue;
+          // Los borradores de 0.4 en modo demo incluían respuestas sin editar.
+          if (r.version <= remota.version && r.croquis === remota.croquis &&
+              CAMPOS_PROBLEMA.every(({ id }) => r.campos[id] === remota.campos[id])) continue;
+          pendientes.current.add(r.numero);
+          resRef.current = { ...resRef.current, [r.numero]: r };
+        }
+        setRespuestas(resRef.current);
+        if (pendientes.current.size) void enviar();
+      } catch {
+        if (vigente) setMensaje('No se pudo abrir el borrador local de esta prueba.');
+      } finally {
+        if (vigente) setCargandoBorrador(false);
       }
     }
-    try {
-      localStorage.removeItem(CLAVE_LOCAL(abierta.intentoId));
-    } catch {
-      /* nada */
-    }
-    setEnvio('guardado');
-  }, [abierta.intentoId]);
+    void leerBorrador();
+    return () => { vigente = false; };
+  }, [abierta, claveBorrador, enviar]);
 
-  // Reintento al volver la conexión y al ocultar la página
   useEffect(() => {
     const al = () => void enviar();
-    window.addEventListener('online', al);
-    document.addEventListener('visibilitychange', al);
-    return () => {
-      window.removeEventListener('online', al);
-      document.removeEventListener('visibilitychange', al);
+    const alOcultar = () => { if (document.visibilityState === 'hidden') al(); };
+    const antesDeSalir = (e: BeforeUnloadEvent) => {
+      if (respaldo.hayPendiente || respaldo.ocupada) e.preventDefault();
     };
-  }, [enviar]);
+    window.addEventListener('online', al);
+    window.addEventListener('beforeunload', antesDeSalir);
+    document.addEventListener('visibilitychange', alOcultar);
+    return () => {
+      if (temporizador.current) window.clearTimeout(temporizador.current);
+      window.removeEventListener('online', al);
+      window.removeEventListener('beforeunload', antesDeSalir);
+      document.removeEventListener('visibilitychange', alOcultar);
+    };
+  }, [enviar, respaldo]);
 
   const cambiar = (n: number, cambio: Partial<RespuestaProblema>) => {
-    setRespuestas((prev) => {
-      const nuevo = { ...prev, [n]: { ...prev[n], ...cambio } };
-      try {
-        localStorage.setItem(CLAVE_LOCAL(abierta.intentoId), JSON.stringify(nuevo));
-      } catch {
-        /* sin almacenamiento local */
-      }
-      resRef.current = nuevo;
-      return nuevo;
-    });
+    resRef.current = { ...resRef.current, [n]: { ...resRef.current[n], ...cambio } };
+    setRespuestas(resRef.current);
     pendientes.current.add(n);
     setEnvio('pendiente');
+    void guardarLocal();
     if (temporizador.current) window.clearTimeout(temporizador.current);
     temporizador.current = window.setTimeout(() => void enviar(), 1200);
   };
 
   const entregar = async () => {
-    await enviar();
-    if (pendientes.current.size) {
-      setMensaje('Todavía hay respuestas sin enviar. Revisa la conexión y vuelve a intentar.');
-      return;
-    }
+    setEntregando(true);
     try {
+      await enviar();
+      if (pendientes.current.size) {
+        setMensaje('Todavía hay respuestas sin enviar. Revisa el aviso de guardado antes de entregar.');
+        return;
+      }
       await (await servicioPruebas()).entregar(abierta.intentoId, segRef.current);
       onEntregada(segRef.current);
     } catch (e) {
-      setMensaje(e instanceof ErrorServicio ? MENSAJE_ERROR[e.codigo] : String(e));
+      setMensaje(e instanceof ErrorServicio ? MENSAJE_ERROR[e.codigo] : 'No se pudo entregar la prueba.');
+    } finally {
+      setEntregando(false);
     }
   };
+
+  if (cargandoBorrador) return <Aviso tipo="info">Cargando las respuestas de la prueba…</Aviso>;
 
   const limite = abierta.prueba.duracionMin * 60;
   const p = abierta.problemas.find((x) => x.numero === actual)!;
@@ -263,6 +323,7 @@ function PruebaEnCurso({ abierta, onEntregada }: { abierta: PruebaAbierta; onEnt
           Problema {p.numero}. {p.titulo}
         </h2>
         <p style={{ fontSize: '1.1rem' }}>{p.enunciado}</p>
+        <fieldset disabled={entregando} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
         {CAMPOS_PROBLEMA.map((c) => (
           <div key={c.id}>
             <CampoTexto
@@ -277,6 +338,7 @@ function PruebaEnCurso({ abierta, onEntregada }: { abierta: PruebaAbierta; onEnt
             )}
           </div>
         ))}
+        </fieldset>
         <div className="acciones">
           {actual > 1 && (
             <button type="button" className="boton secundario" onClick={() => setActual(actual - 1)}>
@@ -304,10 +366,10 @@ function PruebaEnCurso({ abierta, onEntregada }: { abierta: PruebaAbierta; onEnt
                 'Algunos problemas tienen campos vacíos.'}
             </p>
             <div className="acciones">
-              <button type="button" className="boton" onClick={entregar}>
+              <button type="button" className="boton" disabled={entregando} onClick={entregar}>
                 Sí, entregar la prueba
               </button>
-              <button type="button" className="boton secundario" onClick={() => setConfirmar(false)}>
+              <button type="button" className="boton secundario" disabled={entregando} onClick={() => setConfirmar(false)}>
                 Seguir trabajando
               </button>
             </div>

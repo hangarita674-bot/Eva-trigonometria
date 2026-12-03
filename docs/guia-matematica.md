@@ -1,5 +1,12 @@
 # Guía Matemática · ficha técnica para el protocolo
 
+## Funcionamiento de EVA 0.5
+
+En modo real la Guía usa las pistas programadas de las misiones. El docente puede activar cada tema y ajustar su límite, nivel máximo e indicaciones desde el panel. Para autorizar cada consulta, Supabase recibe el tema y el nivel y comprueba la sesión, el límite por participante y que no haya una prueba A/B en curso. La aplicación prepara la pista en el navegador y registra contadores de uso. El texto de las respuestas y los valores elegidos se quedan en el navegador.
+
+El diseño opcional de 0.4 que se describe a continuación queda como antecedente. EVA 0.5 no requiere desplegar esa función ni configurar una clave de IA.
+
+
 Estado actual: **modo demostración**. Las respuestas son textos programados en la plataforma y se rotulan «Simulación programada · no es IA». La plataforma no se conecta con ningún proveedor de IA hasta que se cumplan los pasos de activación descritos al final.
 
 ## Qué hace y qué no hace

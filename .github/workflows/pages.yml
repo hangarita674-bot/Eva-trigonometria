@@ -21,6 +21,12 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+        env:
+          VITE_EVA_MODO: ${{ vars.VITE_EVA_MODO }}
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+          VITE_EVA_CLAVE_PUBLICA: ${{ vars.VITE_EVA_CLAVE_PUBLICA }}
       - run: npm test
         env:
           # Marcas reservadas de las pruebas A y B (secreto del repositorio, nunca en el código)

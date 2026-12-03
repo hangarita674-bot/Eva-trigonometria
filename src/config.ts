@@ -1,14 +1,13 @@
 /** Versión del entorno virtual (se registra con cada respuesta). */
-export const VERSION_EVA = '0.4.0 · Prototipo funcional en desarrollo';
+export const VERSION_EVA = '0.5.0 · Prototipo funcional en desarrollo';
 
-/**
- * Modo de funcionamiento.
- * 'demo' → datos ficticios generados en el navegador; nada sale del equipo.
- * 'real' → BLOQUEADO: requiere el servidor validado (permisos, autenticación,
- *          control de acceso, cifrado y manejo de errores).
- */
+/** Configuración pública de la compilación de GitHub Pages. */
 export type Modo = 'demo' | 'real';
-export const MODO: Modo = 'demo';
+export const MODO: Modo = import.meta.env.VITE_EVA_MODO === 'real' ? 'real' : 'demo';
+export const SUPABASE = {
+  url: import.meta.env.VITE_SUPABASE_URL ?? '',
+  clavePublica: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY || '',
+};
 
 /** Interruptores de funciones. */
 export const FUNCIONES = {
@@ -16,6 +15,4 @@ export const FUNCIONES = {
   envioServidor: false,
   /** Adjuntar foto del cuaderno. Preparado pero desactivado por decisión de la investigadora. */
   fotoCuaderno: false,
-  /** Guía Matemática conectada a un proveedor de IA real (servidor). Desactivada: modo demostración. */
-  guiaIA: false,
 } as const;

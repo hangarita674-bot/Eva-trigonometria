@@ -101,7 +101,7 @@ describe('seguridad del repositorio público', () => {
   });
   it('la configuración está en modo demostración, sin envío ni fotos', () => {
     const c = readFileSync('src/config.ts', 'utf8');
-    expect(c).toContain("MODO: Modo = 'demo'");
+    expect(c).toContain("VITE_EVA_MODO === 'real' ? 'real' : 'demo'");
     expect(c).toMatch(/envioServidor:\s*false/);
     expect(c).toMatch(/fotoCuaderno:\s*false/);
   });

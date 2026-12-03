@@ -44,6 +44,8 @@ beforeAll(async () => {
     grant usage on schema auth to authenticated, anon; grant execute on function auth.uid() to authenticated, anon;
   `);
   await db.exec(readFileSync('supabase/migrations/0001_eva_pruebas.sql', 'utf8'));
+  await db.exec(readFileSync('supabase/migrations/0002_guia_matematica.sql', 'utf8'));
+  await db.exec(readFileSync('supabase/migrations/0003_eva_05.sql', 'utf8'));
   // Datos ficticios (los enunciados aquí NO son los instrumentos)
   await db.exec(`
     insert into auth.users values ('${DOCENTE}'), ('${DOCENTE2}'), ('${EST1}'), ('${EST2}'), ('${AJENO}');
@@ -70,8 +72,9 @@ describe('acceso a los enunciados', () => {
   });
   it('un participante no puede habilitar una prueba', async () => {
     expect(await falla(EST1, `select eva.cambiar_estado_prueba('A', 'habilitada')`)).toContain('acceso_denegado');
-    const r = await como(EST1, `update eva.pruebas set estado = 'habilitada' where id = 'A' returning id`);
-    expect(r).toEqual([]);
+    expect(await falla(EST1, `update eva.pruebas set estado = 'habilitada' where id = 'A'`)).toMatch(/permission denied/);
+    expect(await falla(DOCENTE, `update eva.pruebas set estado = 'habilitada' where id = 'A'`)).toMatch(/permission denied/);
+    expect(await falla(DOCENTE, `select eva.cambiar_estado_prueba('B', 'habilitada')`)).toContain('instrumento_incompleto');
   });
   it('el docente habilita A; no se pueden habilitar A y B a la vez; queda en el historial', async () => {
     await como(DOCENTE, `select eva.cambiar_estado_prueba('A', 'habilitada', 'Sesión 1 de prueba ficticia')`);
@@ -133,6 +136,8 @@ describe('respuestas y entrega', () => {
   it('al cerrar la prueba, quien no entregó ya no puede escribir', async () => {
     await como(DOCENTE, `select eva.cambiar_estado_prueba('A', 'cerrada', 'Fin de la sesión')`);
     expect(await falla(EST2, `select eva.guardar_respuesta($1, 2::smallint, '{}'::jsonb, null, 0, 10)`, [intento2])).toContain('prueba_no_habilitada');
+    expect(await falla(EST2, `select eva.entregar_prueba($1, 10)`, [intento2])).toContain('prueba_no_habilitada');
+    await como(EST1, `select eva.entregar_prueba($1, 2400)`, [intento1]);
   });
 });
 
@@ -159,5 +164,52 @@ describe('calificación manual', () => {
     const r = await db.query('select * from eva.intentos').then(() => 'sin error', (e) => String(e.message));
     await db.exec('reset role;');
     expect(r).toMatch(/permission denied/);
+  });
+});
+
+describe('sincronización formativa', () => {
+  const datos = JSON.stringify({
+    estudiante: { alg: 'AES-GCM', iv: 'ficticio', datos: 'opaco' },
+    investigador: { formato: 'EVA-sobre-v1', idClave: 'ficticia', datos: 'opaco' },
+  });
+  const guardar = `select eva.guardar_evidencia($1, $2, '0.5.0', 'pistas_y_guia_programada', $3) revision`;
+  const envio1 = '00000000-0000-4000-8000-000000000101';
+  const envio2 = '00000000-0000-4000-8000-000000000102';
+
+  it('aísla cada cuenta, confirma reintentos y rechaza conflictos', async () => {
+    expect(await falla(AJENO, guardar, [0, envio1, datos])).toContain('acceso_denegado');
+    expect(await falla(DOCENTE, guardar, [0, envio1, datos])).toContain('acceso_denegado');
+    expect(await falla(EST1, guardar, [0, envio1, '{"respuesta":"en claro"}'])).toContain('evidencia_invalida');
+    expect(await como(EST1, guardar, [0, envio1, datos])).toEqual([{ revision: 1 }]);
+    expect(await como(EST1, guardar, [0, envio1, datos])).toEqual([{ revision: 1 }]);
+    expect(await falla(EST1, guardar, [0, envio2, datos])).toContain('conflicto_evidencia');
+    expect(await como(EST1, guardar, [1, envio2, datos])).toEqual([{ revision: 2 }]);
+    expect(await como(EST2, `select codigo from eva.evidencias_formativas`)).toEqual([]);
+    expect(await como(EST1, `select codigo, revision from eva.evidencias_formativas`)).toEqual([{ codigo: 'DEMO-01', revision: 2 }]);
+    expect(await como(DOCENTE, `select codigo, revision from eva.evidencias_formativas`)).toEqual([{ codigo: 'DEMO-01', revision: 2 }]);
+    expect(await falla(EST1, `update eva.evidencias_formativas set revision = 99`)).toMatch(/permission denied/);
+  });
+
+  it('el docente puede desactivar una cuenta y esta deja de ver la copia', async () => {
+    expect(await falla(DOCENTE, `update eva.participantes set user_id = null where codigo = 'DEMO-01'`)).toMatch(/permission denied/);
+    await como(DOCENTE, `update eva.participantes set activo = false where codigo = 'DEMO-01'`);
+    expect(await como(EST1, 'select eva.codigo_actual() codigo')).toEqual([{ codigo: null }]);
+    expect(await como(EST1, 'select codigo from eva.evidencias_formativas')).toEqual([]);
+    await como(DOCENTE, `update eva.participantes set activo = true where codigo = 'DEMO-01'`);
+  });
+});
+
+describe('Guía programada', () => {
+  it('aplica el nivel, límite, configuración docente y bloqueo durante una prueba', async () => {
+    const configurar = `select eva.configurar_guia('[{"tema":"senos","activo":true,"nivel_maximo":2,"limite":1,"indicaciones":""}]')`;
+    expect(await falla(EST2, configurar)).toContain('acceso_denegado');
+    expect(await como(EST2, "select eva.usar_guia('senos', 1) r")).toEqual([{ r: 'desactivada' }]);
+    await como(DOCENTE, configurar);
+    await como(DOCENTE, "select eva.cambiar_estado_prueba('A', 'habilitada')");
+    expect(await como(EST2, "select eva.usar_guia('senos', 1) r")).toEqual([{ r: 'en_prueba' }]);
+    await como(DOCENTE, "select eva.cambiar_estado_prueba('A', 'cerrada')");
+    expect(await como(EST2, "select eva.usar_guia('senos', 3) r")).toEqual([{ r: 'nivel' }]);
+    expect(await como(EST2, "select eva.usar_guia('senos', 2) r")).toEqual([{ r: 'ok' }]);
+    expect(await como(EST2, "select eva.autorizar_guia('senos', 99) r")).toEqual([{ r: 'limite' }]);
   });
 });
