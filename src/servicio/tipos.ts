@@ -4,6 +4,8 @@
  *  - demo: en el navegador, con problemas FICTICIOS (nunca los instrumentos).
  *  - supabase: servidor con reglas de fila; los enunciados viven solo allí.
  */
+export const DURACION_PRUEBA_MIN = 45;
+
 export type IdPrueba = 'A' | 'B';
 export type EstadoPrueba = 'cerrada' | 'habilitada' | 'finalizada';
 export type Dimension = 'comprension' | 'representacion' | 'procedimiento' | 'calculo';
