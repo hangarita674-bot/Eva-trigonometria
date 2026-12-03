@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { conRedSimulada, continuar, crearParticipanteYEntrar, desbloquearPanel, esperarGuardado, foto, geogebraLocalDisponible } from './ayudas';
+import type { ArchivoActividades } from '../src/contenido/tipos';
+const PITAGORAS = (JSON.parse(readFileSync('public/contenido/actividades.json', 'utf8')) as ArchivoActividades).misiones[0];
+import { conRedSimulada, continuar, crearParticipanteYEntrar, desbloquearPanel, esperarGuardado, foto, geogebraLocalDisponible, irASeccion, resolverEjercicios } from './ayudas';
 
 test.beforeEach(async ({ context }) => {
   await conRedSimulada(context);
@@ -88,18 +90,20 @@ test('misión completa de Pitágoras en tres partes, con video, GeoGebra, simula
   await page.getByLabel(/¿Se cumplió tu predicción\?/).fill('Sí: al alejar la base, la altura baja');
   await foto(page, '04-exploracion-geogebra');
   await continuar(page);
+  await resolverEjercicios(page, PITAGORAS);
+  await continuar(page);
   await expect(page.getByRole('heading', { name: 'Terminaste la parte 2 de 3' })).toBeVisible();
   await page.getByRole('button', { name: 'Continuar con la parte 3' }).click();
 
   // ---------- Parte 3 ----------
   await page.getByLabel(/O describe tu esquema/).fill('Triángulo rectángulo: la escalera de 7 m es la hipotenusa, base 2 m, altura h');
-  await page.getByLabel('Altura que alcanza la escalera').fill('7,28');
+  await page.getByLabel('Altura que alcanza la escalera', { exact: true }).fill('7,28');
   await page.getByRole('combobox', { name: 'Unidad' }).first().selectOption('m');
   await page.getByLabel('No alcanza').check();
   await page.getByRole('button', { name: 'Revisar la parte A' }).click();
   await expect(page.getByText(/¿la escalera es un cateto o es el lado opuesto al ángulo recto\?/)).toBeVisible();
   await page.getByRole('button', { name: 'Ver pista 1 de 3' }).first().click();
-  await page.getByLabel('Altura que alcanza la escalera').fill('6,71');
+  await page.getByLabel('Altura que alcanza la escalera', { exact: true }).fill('6,71');
   await page.getByRole('button', { name: 'Revisar la parte A' }).click();
   await expect(page.getByText(/Tu decisión es coherente/)).toBeVisible();
   await page.getByLabel('Distancia máxima de la base a la pared').fill('1,7');
@@ -109,6 +113,7 @@ test('misión completa de Pitágoras en tres partes, con video, GeoGebra, simula
   await page.getByLabel('Distancia máxima de la base a la pared').fill('1,66');
   await page.getByRole('button', { name: 'Revisar la parte B' }).click();
   await expect(page.getByText(/Tu valor es coherente con la situación/)).toBeVisible();
+  await page.getByLabel(PITAGORAS.preguntaInterpretacion).fill('Que no alcanza: aunque falte poco, el aviso queda fuera de alcance');
   await page.getByLabel(/qué le recomendarías/).fill('Con la base a 2 m faltan unos 9 cm: hay que acercar la base a 1,66 m o usar una escalera más larga');
   await foto(page, '05-problema');
   await continuar(page);
@@ -130,8 +135,9 @@ test('misión completa de Pitágoras en tres partes, con video, GeoGebra, simula
   await page.getByLabel(/¿Qué comprendiste/).fill('Que la hipotenusa es siempre el lado mayor');
   await page.getByLabel(/¿Qué revisaste o corregiste/).fill('Corregí la parte A y el redondeo de la B');
   await page.getByLabel(/¿Por qué hiciste esa revisión/).fill('Mi primer valor era mayor que la escalera');
+  await page.getByLabel(PITAGORAS.transferencia.pregunta).fill('Calcularía la diagonal del hueco del mueble con Pitágoras y la compararía con 1,4 m');
   await page.getByRole('link', { name: 'Terminar la misión' }).click();
-  await expect(page.getByText('8 de 8 pasos completos')).toBeVisible();
+  await expect(page.getByText('9 de 9 pasos completos')).toBeVisible();
   await esperarGuardado(page);
   await foto(page, '07-tablero');
 
@@ -149,26 +155,26 @@ test('misión completa de Pitágoras en tres partes, con video, GeoGebra, simula
   await page.getByText('3. Video').click();
   await expect(page.getByText('El lado más corto → El lado opuesto al ángulo recto')).toBeVisible();
   await expect(page.getByText('5 m² → 13 m²')).toBeVisible();
-  await page.getByText('5. Problema').click();
+  await page.getByText('6. Problema').click();
   await expect(page.getByText(/acercar la base a 1,66 m/)).toBeVisible();
-  await page.getByText('7. Comprobación').click();
+  await page.getByText('8. Comprobación').click();
   await expect(page.getByText(/llega justo al aviso/)).toBeVisible();
   await foto(page, '08-panel-respuestas');
 });
 
 test('el docente edita una actividad, registra el cambio y la deshabilita: su enlace deja de abrirla', async ({ page }) => {
   await desbloquearPanel(page);
-  await page.getByRole('tab', { name: 'Actividades' }).click();
+  await irASeccion(page, 'Gestión de contenidos');
   await expect(page.getByText(/El video aún no está marcado como revisado/)).toBeVisible();
   await page.getByLabel('Dato «alturaObjetivo»').fill('6,5');
   await expect(page.getByText(/El valor 6,5 no aparece en el texto de la situación/)).toBeVisible();
   await page.getByLabel('Dato «alturaObjetivo»').fill('6,8');
   await page.getByLabel('Disponible para los estudiantes').uncheck();
-  await expect(page.getByText(/La versión pasará de 1\.0 a 1\.1/)).toBeVisible();
+  await expect(page.getByText(/La versión pasará de 1\.1 a 1\.2/)).toBeVisible();
   await page.getByLabel('Evidencia que motivó el cambio').fill('Ficticia: prueba del control de acceso');
   await page.getByLabel('Justificación del ajuste').fill('Ficticia: verificar que una misión deshabilitada no se abre');
   await page.getByRole('button', { name: 'Registrar cambio' }).click();
-  await expect(page.getByRole('cell', { name: '1.0 → 1.1' })).toBeVisible();
+  await expect(page.getByRole('cell', { name: '1.1 → 1.2' })).toBeVisible();
   await foto(page, '09-editor');
   await page.getByRole('button', { name: 'Vista previa en este equipo' }).click();
 

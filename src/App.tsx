@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { BandaModo } from './componentes/basicos';
+import { RutaPrueba } from './evaluacion/PruebaEstudiante';
 import { PanelDocente } from './docente/PanelDocente';
 import { Presentacion } from './presentacion/Presentacion';
 import { Acceso, Bienvenida, MarcoEstudiante, RutaMision, Tablero } from './estudiante/Pantallas';
@@ -14,7 +15,7 @@ function AvisoActualizacion() {
   const { sesion } = useSesionGlobal();
   useEffect(() => suscribirActualizacion(setHay), []);
   // No interrumpir durante una actividad.
-  const enActividad = /^\/mision\//.test(pathname);
+  const enActividad = /^\/(mision|prueba)\//.test(pathname);
   if (!hay || enActividad) return null;
   return (
     <div className="aviso info" role="status" style={{ margin: 0, borderRadius: 0, textAlign: 'center' }}>
@@ -65,6 +66,7 @@ export default function App() {
           <Route element={<MarcoEstudiante />}>
             <Route path="/estudiante" element={<Tablero />} />
             <Route path="/mision/:id" element={<RutaMision />} />
+            <Route path="/prueba/:id" element={<RutaPrueba />} />
           </Route>
           <Route path="/estudiante/pitagoras" element={<Navigate to="/mision/pitagoras" replace />} />
           <Route path="/estudiante/familiarizacion" element={<Navigate to="/mision/familiarizacion" replace />} />

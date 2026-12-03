@@ -1,4 +1,6 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { fijarParticipanteDemo, servicioPruebas } from '../servicio';
+import type { InfoPrueba } from '../servicio/tipos';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, Navigate, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { FUNCIONES, MODO } from '../config';
 import { crearParticipanteDemo } from '../demo/demo';
@@ -11,7 +13,6 @@ import { MisionGenerica, parteDePaso, partesDe } from './Mision';
 import { ETIQUETA_ESTADO } from '../contenido/estado';
 import type { ArchivoRespaldo } from '../datos/respaldo';
 import type { EstadoParticipante } from '../datos/tipos';
-import { useEffect } from 'react';
 import { PASOS_MISION } from '../datos/tipos';
 import { useSesion, useSesionGlobal } from './SesionContext';
 
@@ -362,6 +363,8 @@ export function Tablero() {
         respaldo.
       </p>
 
+      <PruebasDisponibles />
+
       <section className="ciclo" aria-labelledby="c1">
         <h2 id="c1">
           Primer ciclo <small>Triángulo rectángulo y triángulos oblicuángulos</small>
@@ -536,5 +539,33 @@ export function RutaMision() {
         </div>
       </div>
     </main>
+  );
+}
+
+/** Muestra las pruebas A/B solo cuando el docente las habilita (sin enunciados). */
+function PruebasDisponibles() {
+  const { estado } = useSesion();
+  const [pruebas, setPruebas] = useState<InfoPrueba[]>([]);
+  useEffect(() => {
+    fijarParticipanteDemo(estado.codigo);
+    servicioPruebas()
+      .then((s) => s.listarPruebas())
+      .then(setPruebas)
+      .catch(() => setPruebas([]));
+  }, [estado.codigo]);
+  const habilitadas = pruebas.filter((p) => p.estado === 'habilitada');
+  if (!habilitadas.length) return null;
+  return (
+    <section className="tarjeta" aria-labelledby="pruebas-hab" style={{ borderLeft: '6px solid var(--primario)' }}>
+      <h2 id="pruebas-hab">Prueba habilitada por el docente</h2>
+      {habilitadas.map((p) => (
+        <p key={p.id}>
+          <strong>{p.nombre}</strong> · {p.duracionMin} minutos, sin pistas ni recursos.{' '}
+          <Link className="boton" to={`/prueba/${p.id}`}>
+            Ir a la prueba
+          </Link>
+        </p>
+      ))}
+    </section>
   );
 }

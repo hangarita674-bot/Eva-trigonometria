@@ -29,8 +29,8 @@ describe('configuración publicada', () => {
       new Set(['Triángulo rectángulo', 'Triángulos oblicuángulos', 'Áreas de triángulos']),
     );
   });
-  it('la ruta de la misión tiene los 8 pasos aprobados', () => {
-    expect(PASOS_MISION).toEqual(['Situación', 'Predicción', 'Video', 'Exploración', 'Problema', 'Justificación', 'Comprobación', 'Reflexión']);
+  it('la ruta de la misión tiene los 9 pasos aprobados', () => {
+    expect(PASOS_MISION).toEqual(['Situación', 'Predicción', 'Video', 'Exploración', 'Ejercicios', 'Problema', 'Justificación', 'Comprobación', 'Reflexión']);
   });
   it.each(archivo.misiones.map((m) => m.id))('%s: sin problemas graves (datos en el texto, partes, comprensión)', (id) => {
     expect(validarMision(mision(id)).filter((p) => p.grave)).toEqual([]);
@@ -47,11 +47,12 @@ describe('configuración publicada', () => {
   it('los videos configurados tienen procedencia y están pendientes de revisión docente; no hay enlaces inventados', () => {
     expect(mision('pitagoras').video.url).toBe('https://www.youtube.com/watch?v=XfVWlO3sRw0');
     expect(mision('senos').video.url).toBe('https://www.youtube.com/watch?v=7PZheQ4yTgY');
-    for (const id of ['pitagoras', 'senos'] as const) {
+    expect(mision('heron').video.url).toBe('https://www.youtube.com/watch?v=QtHQFAbgdPU');
+    for (const id of ['pitagoras', 'senos', 'heron'] as const) {
       expect(mision(id).video.fuente?.canal).toBe('Matemáticas profe Alex');
       expect(mision(id).video.fuente?.revisadoPorDocente).toBe(false);
     }
-    for (const id of ['cosenos', 'heron', 'integradora'] as const) expect(mision(id).video.url).toBeNull();
+    for (const id of ['cosenos', 'integradora'] as const) expect(mision(id).video.url).toBeNull();
   });
   it('toda construcción GeoGebra configurada existe y es un .ggb válido (zip con geogebra.xml)', () => {
     for (const m of archivo.misiones.filter((x) => x.exploracion.geogebra)) {
@@ -190,7 +191,8 @@ describe('migración de respuestas guardadas con la versión 2.2', () => {
     const n = migrarEstado(viejo as never);
     const p = n.misiones.pitagoras!;
     expect('pitagoras' in n).toBe(false);
-    expect(p.pasoActual).toBe(4);
+    expect(p.pasoActual).toBe(5); // «Problema» pasó de paso 5 a paso 6 al agregar «Ejercicios»
+    expect(p.completados.slice(0, 5)).toEqual([true, true, true, true, false]);
     expect(p.situacion.incognita).toBe('si alcanza');
     expect(p.exploracion.contraste).toBe('baja');
     expect(p.problema.respuestas.A).toEqual({ valor: '6,71', unidad: 'm', opcion: 'no_alcanza', herramienta: '' });

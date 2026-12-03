@@ -17,14 +17,15 @@ const HERRAMIENTA: Record<string, string> = {
 };
 
 const IMPLEMENTADO: [string, string][] = [
-  ['Cinco misiones con la ruta de 8 pasos (situación → reflexión)', 'Implementado. Pitágoras probada con estudiantes ficticios en Chrome; las otras cuatro en versión preliminar, con recorrido completo probado de forma automática y pendientes de revisión docente.'],
+  ['Cinco misiones con la ruta de 9 pasos (situación → reflexión y transferencia), con 5 ejercicios progresivos por misión', 'Implementado. Pitágoras probada con estudiantes ficticios en Chrome; las otras cuatro en versión preliminar, con recorrido completo probado de forma automática y pendientes de revisión docente.'],
+  ['Guía Matemática (asistente pedagógico)', 'Modo demostración: respuestas programadas, rotuladas como simulación. La conexión con un proveedor de IA está preparada en un servicio de servidor separado y desactivada: recibe solo consultas estructuradas, sin texto del estudiante ni códigos. No aparece en las pruebas A y B.'],
   ['Revisión formativa de resultados numéricos (tolerancias, unidades y diagnóstico de errores frecuentes, sin revelar el resultado)', 'Implementado y probado con pruebas automáticas para las cinco misiones.'],
   ['Construcciones GeoGebra (Pitágoras, senos, cosenos, Herón)', 'Creadas y verificadas dentro de GeoGebra 5.4. Cada una tiene un explorador propio de respaldo si GeoGebra no carga.'],
-  ['Videos de YouTube', 'Configurados para Pitágoras y ley de senos (canal Matemáticas profe Alex), pendientes de revisión docente. Cosenos y Herón usan por ahora la explicación en texto.'],
+  ['Videos de YouTube', 'Configurados para Pitágoras, ley de senos y Herón (canal Matemáticas profe Alex), pendientes de revisión docente. Ley de cosenos usa por ahora la explicación en texto.'],
   ['Guardado cifrado en el navegador, reanudación por partes, respaldo para cambiar de computador', 'Implementado y probado.'],
   ['Panel docente y editor de actividades con versiones y registro de cambios entre ciclos', 'Implementado y probado en modo demostración.'],
-  ['Pretest A, postest B y rúbrica de 4 dimensiones (48 puntos)', 'No están en esta versión pública: se conservan aparte para una implementación con acceso protegido y validación.'],
-  ['Envío de evidencias a un servidor (Apps Script / Sheets)', 'En desarrollo. Desactivado hasta revisar permisos, autenticación, control de acceso, cifrado y manejo de errores.'],
+  ['Pretest A, postest B y rúbrica de 4 dimensiones (48 puntos)', 'Pantallas, habilitación docente, guardado, entrega, calificación manual con historial y exportación implementadas. Los enunciados oficiales no están en esta versión pública: solo se cargarán en el servidor protegido (diseñado y probado localmente, aún no creado). Aquí se prueban con problemas ficticios.'],
+  ['Servidor protegido (Supabase)', 'Diseñado y probado con PostgreSQL local y datos ficticios (reglas de acceso por fila). Pendiente: crear el proyecto, la pantalla de inicio de sesión contra el servidor y la verificación en el colegio.'],
   ['Foto del cuaderno', 'Preparada y desactivada.'],
 ];
 
@@ -110,7 +111,7 @@ export function Presentacion() {
 
       <section className="tarjeta">
         <h2>Secuencia de aprendizaje</h2>
-        <p>Cada misión sigue la misma ruta de ocho pasos, agrupados en tres partes de 15 a 25 minutos que se pueden retomar:</p>
+        <p>Cada misión sigue la misma ruta de nueve pasos, agrupados en tres partes de 15 a 25 minutos que se pueden retomar:</p>
         <ol>
           <li>
             <strong>La situación y una primera idea</strong> (15–20 min): {PASOS_MISION.slice(0, 3).join(', ')}. Se identifica la
@@ -118,13 +119,14 @@ export function Presentacion() {
             con una pregunta antes y preguntas de comprensión después.
           </li>
           <li>
-            <strong>Explorar y descubrir la relación</strong> (15–20 min): {PASOS_MISION[3]}. Se manipula la construcción GeoGebra,
-            se registran mediciones y se contrasta la predicción con una simulación.
+            <strong>Explorar y practicar</strong> (20–25 min): {PASOS_MISION.slice(3, 5).join(', ')}. Se manipula la construcción
+            GeoGebra, se registran mediciones, se contrasta la predicción con una simulación y se resuelven cinco ejercicios de
+            dificultad creciente con diagnóstico de errores frecuentes.
           </li>
           <li>
-            <strong>Resolver, justificar y comprobar</strong> (20–25 min): {PASOS_MISION.slice(4).join(', ')}. Se representa el
-            problema, se resuelve por partes con pistas graduadas opcionales, se justifica la elección del procedimiento, se
-            comprueba por otro camino y se reflexiona.
+            <strong>Resolver, justificar y comprobar</strong> (20–25 min): {PASOS_MISION.slice(5).join(', ')}. Se representa el
+            reto, se resuelve por partes con pistas graduadas opcionales, se interpreta el resultado, se justifica la elección del
+            procedimiento, se comprueba por otro camino, se reflexiona y se transfiere a una situación nueva.
           </li>
         </ol>
         <p className="texto-suave">

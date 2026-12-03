@@ -13,6 +13,8 @@ import { estadoMisionInicial, PASOS_MISION, respuestaVacia, type EstadoMision, t
 import { formatear, formatearDato, leerNumero } from '../matematica/numeros';
 import { UNIDADES, type Revision } from '../matematica/revision';
 import { MATEMATICA } from '../misiones/matematica';
+import { CALCULOS, NIVELES, revisarEjercicio, type Ejercicio } from '../misiones/ejercicios';
+import { GuiaMatematica } from '../asistente/GuiaMatematica';
 import { UI } from '../misiones/registro';
 import { useSesion } from './SesionContext';
 import { BotonClassroom } from './Pantallas';
@@ -47,7 +49,12 @@ export function pasoCompleto(p: EstadoMision, i: number, M: ConfigMision): boole
         (!M.exploracion.preguntaContraste || lleno(p.exploracion.contraste))
       );
     }
-    case 4: {
+    case 4:
+      return (M.ejercicios ?? []).every((e) => {
+        const r = p.ejercicios[e.id];
+        return Boolean(r && (e.tipo === 'opcion' ? r.opcion : lleno(r.valor)) && r.intentos.length > 0);
+      });
+    case 5: {
       const pr = M.problema;
       if (!pr) return false;
       return (
@@ -56,15 +63,16 @@ export function pasoCompleto(p: EstadoMision, i: number, M: ConfigMision): boole
           const r = p.problema.respuestas[pt.id];
           return r && lleno(r.valor) && (!pt.decision || r.opcion) && (!pt.eleccionHerramienta || r.herramienta);
         }) &&
-        (!pr.preguntaDecision || lleno(p.problema.decision))
+        (!pr.preguntaDecision || lleno(p.problema.decision)) &&
+        (!M.preguntaInterpretacion || lleno(p.interpretacion))
       );
     }
-    case 5:
-      return lleno(p.justificacion[M.justificacion[0]?.id]);
     case 6:
-      return (!ui.Comprobacion || lleno(p.comprobacion.simulacion)) && (Object.values(p.comprobacion.marcas).some(Boolean) || lleno(p.comprobacion.nota));
+      return lleno(p.justificacion[M.justificacion[0]?.id]);
     case 7:
-      return M.reflexion.every((q) => lleno(p.reflexion[q.id]));
+      return (!ui.Comprobacion || lleno(p.comprobacion.simulacion)) && (Object.values(p.comprobacion.marcas).some(Boolean) || lleno(p.comprobacion.nota));
+    case 8:
+      return M.reflexion.every((q) => lleno(p.reflexion[q.id])) && (!M.transferencia?.pregunta || lleno(p.transferencia));
     default:
       return false;
   }
@@ -75,16 +83,17 @@ const REQUISITOS = [
   'elige una opción y explica por qué.',
   'escribe tu idea inicial, indica cómo revisaste la explicación y responde las preguntas de comprensión.',
   'completa la exploración y responde todas las preguntas.',
-  'haz tu esquema (dibujo o palabras), responde todas las partes y escribe tu recomendación.',
+  'responde y revisa todos los ejercicios.',
+  'haz tu esquema (dibujo o palabras), responde todas las partes, interpreta el resultado y escribe tu recomendación.',
   'responde al menos la primera pregunta.',
   'revisa con la simulación (si la hay), describe lo que muestra y marca lo que revisaste.',
-  'responde las preguntas de reflexión.',
+  'responde las preguntas de reflexión y la situación nueva.',
 ];
 
 export const PARTES_POR_DEFECTO: BloqueMision[] = [
   { id: 'p1', titulo: 'La situación y una primera idea', pasos: [0, 1, 2], minutos: '15–20' },
-  { id: 'p2', titulo: 'Explorar y descubrir la relación', pasos: [3], minutos: '15–20' },
-  { id: 'p3', titulo: 'Resolver, justificar y comprobar', pasos: [4, 5, 6, 7], minutos: '20–25' },
+  { id: 'p2', titulo: 'Explorar y practicar', pasos: [3, 4], minutos: '20–25' },
+  { id: 'p3', titulo: 'Resolver, justificar y comprobar', pasos: [5, 6, 7, 8], minutos: '20–25' },
 ];
 
 export function partesDe(M: ConfigMision): BloqueMision[] {
@@ -95,7 +104,7 @@ export function parteDePaso(M: ConfigMision, paso: number): number {
   return Math.max(0, partesDe(M).findIndex((b) => b.pasos.includes(paso)));
 }
 
-/** Misión genérica: misma ruta de 8 pasos para las cinco misiones. */
+/** Misión genérica: misma ruta de 9 pasos para las cinco misiones. */
 export function MisionGenerica({ id }: { id: IdMision }) {
   const { mision } = useContenido();
   const M = mision(id);
@@ -264,10 +273,25 @@ function Mision({ M }: { M: ConfigMision }) {
       {paso === 1 && <PasoPrediccion {...props} />}
       {paso === 2 && <PasoVideo {...props} />}
       {paso === 3 && <PasoExploracion {...props} />}
-      {paso === 4 && <PasoProblema {...props} eventos={estado.eventos} />}
-      {paso === 5 && <PasoPreguntas preguntas={M.justificacion} campo="justificacion" intro="Explica tu decisión con tus palabras. Esta parte la revisa tu docente: no hay corrección automática." {...props} />}
-      {paso === 6 && <PasoComprobacion {...props} />}
-      {paso === 7 && <PasoPreguntas preguntas={M.reflexion} campo="reflexion" intro="Tus respuestas ayudan a mejorar el entorno. No se califican." {...props} />}
+      {paso === 4 && <PasoEjercicios {...props} />}
+      {paso === 5 && <PasoProblema {...props} eventos={estado.eventos} />}
+      {paso === 6 && <PasoPreguntas preguntas={M.justificacion} campo="justificacion" intro="Explica tu decisión con tus palabras. Esta parte la revisa tu docente: no hay corrección automática." {...props} />}
+      {paso === 7 && <PasoComprobacion {...props} />}
+      {paso === 8 && <PasoPreguntas preguntas={M.reflexion} campo="reflexion" intro="Tus respuestas ayudan a mejorar el entorno. No se califican." {...props} />}
+      {paso === 8 && M.transferencia?.pregunta && (
+        <div className="tarjeta">
+          <h2>Una situación nueva</h2>
+          <p>{M.transferencia.situacion}</p>
+          <CampoTexto
+            etiqueta={M.transferencia.pregunta}
+            ayuda="No hace falta calcular: explica cómo lo resolverías y qué datos usarías."
+            valor={p.transferencia}
+            onCambio={(v) => cambiar((x) => ({ ...x, transferencia: v }))}
+            filas={4}
+          />
+        </div>
+      )}
+      {[4, 5, 6, 7].includes(paso) && <GuiaMatematica M={M} paso={paso} p={p} cambiar={cambiar} />}
 
       {!completoActual && (
         <p className="texto-suave" style={{ fontSize: '0.9rem' }}>
@@ -838,6 +862,12 @@ function PasoProblema({ p, cambiar, M, registrar, eventos }: PropsPaso & { event
           eventos={eventos}
         />
       ))}
+      {M.preguntaInterpretacion && (
+        <div className="tarjeta">
+          <h2>¿Qué significa tu resultado?</h2>
+          <CampoTexto etiqueta={M.preguntaInterpretacion} valor={p.interpretacion} onCambio={(v) => cambiar((x) => ({ ...x, interpretacion: v }))} filas={3} />
+        </div>
+      )}
       {pr.preguntaDecision && (
         <div className="tarjeta">
           <h2>Tu recomendación</h2>
@@ -948,3 +978,94 @@ function PasoComprobacion({ p, cambiar, M, registrar }: PropsPaso) {
 }
 
 export { formatearDato };
+
+function PasoEjercicios({ p, cambiar, M, registrar }: PropsPaso) {
+  const ejercicios = M.ejercicios ?? [];
+  return (
+    <>
+      <div className="tarjeta">
+        <p>
+          Antes del reto, practica con {ejercicios.length} ejercicios que van de menos a más exigentes. Revisa cada uno: si algo no
+          cuadra, la plataforma te dice qué revisar, sin darte la respuesta.
+        </p>
+      </div>
+      {ejercicios.map((e, i) => (
+        <TarjetaEjercicio key={e.id} e={e} i={i} p={p} cambiar={cambiar} registrar={registrar} M={M} />
+      ))}
+    </>
+  );
+}
+
+function TarjetaEjercicio({ e, i, p, cambiar, registrar, M }: { e: Ejercicio; i: number } & Omit<PropsPaso, 'modulo'>) {
+  const r = p.ejercicios[e.id] ?? { valor: '', unidad: '', opcion: '', intentos: [], resultado: '' };
+  const [mensaje, setMensaje] = useState<{ tipo: string; texto: string } | null>(null);
+  const guardar = (cambio: Partial<typeof r>) => cambiar((x) => ({ ...x, ejercicios: { ...x.ejercicios, [e.id]: { ...r, ...x.ejercicios[e.id], ...cambio } } }));
+  const titulo = `Ejercicio ${i + 1} · ${NIVELES[e.nivel]}`;
+  if (e.tipo === 'opcion') {
+    const elegida = e.opciones.find((o) => o.id === r.opcion);
+    return (
+      <fieldset className="tarjeta" data-ejercicio={e.id}>
+        <legend>
+          <strong>{titulo}</strong>
+        </legend>
+        <p>{e.enunciado}</p>
+        {e.opciones.map((o) => (
+          <label key={o.id} className="opcion">
+            <input
+              type="radio"
+              name={`ej-${M.id}-${e.id}`}
+              checked={r.opcion === o.id}
+              onChange={() => {
+                guardar({ opcion: o.id, intentos: [...r.intentos, o.id], resultado: o.pertinente ? 'coherente' : 'revisar' });
+                registrar({ modulo: M.id, paso: 'Ejercicios', tipo: 'ejercicio', detalle: { ejercicio: e.id, opcion: o.id, pertinente: o.pertinente } });
+              }}
+            />
+            {o.texto}
+          </label>
+        ))}
+        {elegida && <Aviso tipo={elegida.pertinente ? 'ok' : 'revisar'}>{elegida.retro}</Aviso>}
+      </fieldset>
+    );
+  }
+  const def = CALCULOS[e.calculo];
+  const unidades = def.magnitud === 'conteo' ? [] : UNIDADES[def.magnitud];
+  return (
+    <section className="tarjeta" data-ejercicio={e.id} aria-label={titulo}>
+      <h3>{titulo}</h3>
+      <p>{e.enunciado}</p>
+      <div className="acciones" style={{ alignItems: 'flex-end' }}>
+        <div className="campo" style={{ margin: 0 }}>
+          <label htmlFor={`ej-${e.id}-v`}>{e.etiqueta}</label>
+          <input id={`ej-${e.id}-v`} inputMode="decimal" value={r.valor} onChange={(ev) => guardar({ valor: ev.target.value })} />
+        </div>
+        {unidades.length > 0 && (
+          <div className="campo" style={{ margin: 0 }}>
+            <label htmlFor={`ej-${e.id}-u`}>Unidad</label>
+            <select id={`ej-${e.id}-u`} value={r.unidad} onChange={(ev) => guardar({ unidad: ev.target.value })}>
+              <option value="">Elegir…</option>
+              {unidades.map((u) => (
+                <option key={u} value={u}>
+                  {u}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+        <button
+          type="button"
+          className="boton"
+          onClick={() => {
+            const res = revisarEjercicio(e, r.valor, r.unidad);
+            setMensaje({ tipo: res.tipo, texto: res.mensaje });
+            guardar({ intentos: [...r.intentos, `${r.valor} ${r.unidad}`.trim()], resultado: res.tipo === 'error_frecuente' ? `error:${res.codigo}` : res.tipo });
+            registrar({ modulo: M.id, paso: 'Ejercicios', tipo: 'ejercicio', detalle: { ejercicio: e.id, resultado: res.tipo, ...(res.tipo === 'error_frecuente' ? { error: res.codigo } : {}) } });
+          }}
+        >
+          Revisar ejercicio {i + 1}
+        </button>
+      </div>
+      {mensaje && <Aviso tipo={mensaje.tipo === 'coherente' ? 'ok' : mensaje.tipo === 'incompleto' ? 'info' : 'revisar'}>{mensaje.texto}</Aviso>}
+      {!mensaje && r.intentos.length > 0 && <p className="texto-suave">Revisado {r.intentos.length} vez/veces.</p>}
+    </section>
+  );
+}

@@ -1,3 +1,5 @@
+import type { ConfigMision } from '../src/contenido/tipos';
+import { CALCULOS, referenciaEjercicio } from '../src/misiones/ejercicios';
 import { existsSync, readFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import { expect, type BrowserContext, type Page } from '@playwright/test';
@@ -78,7 +80,46 @@ export async function esperarGuardado(page: Page) {
 export async function desbloquearPanel(page: Page) {
   await page.goto('./#/docente');
   await page.getByRole('button', { name: 'Abrir con la clave de demostración de este navegador' }).click();
-  await expect(page.getByRole('heading', { name: 'Panel docente-investigador' })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole('navigation', { name: 'Secciones del panel docente' })).toBeVisible({ timeout: 30_000 });
+  await irASeccion(page, 'Participantes');
 }
+
+export async function irASeccion(page: Page, nombre: string) {
+  await page.getByRole('navigation', { name: 'Secciones del panel docente' }).getByRole('button', { name: nombre, exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: nombre })).toBeVisible();
+}
+
+/**
+ * Resuelve los ejercicios progresivos del paso 5: en el primer numérico,
+ * primero un error frecuente (debe aparecer su retroalimentación) y luego
+ * la respuesta de referencia; en los de opción, la pertinente.
+ */
+export async function resolverEjercicios(page: Page, M: ConfigMision) {
+  await expect(page.getByRole('heading', { name: '5. Ejercicios' })).toBeVisible();
+  let primeroNumerico = true;
+  for (const [i, e] of M.ejercicios.entries()) {
+    const zona = page.locator(`[data-ejercicio="${e.id}"]`);
+    if (e.tipo === 'opcion') {
+      await zona.getByRole('radio', { name: e.opciones.find((o) => o.pertinente)!.texto, exact: true }).check();
+      await expect(zona.locator('.aviso.ok')).toBeVisible();
+      continue;
+    }
+    const ref = referenciaEjercicio(e);
+    const unidad = zona.getByLabel('Unidad');
+    if (primeroNumerico) {
+      const [codigo, err] = Object.entries(CALCULOS[e.calculo].errores)[0];
+      await zona.getByLabel(e.etiqueta, { exact: true }).fill(comaE(err.calcular(e.argumentos)));
+      if (await unidad.count()) await unidad.selectOption(ref.unidad);
+      await zona.getByRole('button', { name: `Revisar ejercicio ${i + 1}` }).click();
+      await expect(zona.getByText(err.mensaje), codigo).toBeVisible();
+      primeroNumerico = false;
+    }
+    await zona.getByLabel(e.etiqueta, { exact: true }).fill(comaE(ref.valor));
+    if (await unidad.count()) await unidad.selectOption(ref.unidad);
+    await zona.getByRole('button', { name: `Revisar ejercicio ${i + 1}` }).click();
+    await expect(zona.locator('.aviso.ok')).toBeVisible();
+  }
+}
+const comaE = (x: number) => (Math.round(x * 100) / 100).toFixed(2).replace('.', ',');
 
 export const continuar = (page: Page) => page.getByRole('button', { name: /Guardar y (continuar|terminar la parte)/ }).click();

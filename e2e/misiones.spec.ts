@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import type { ArchivoActividades, ConfigMision, IdMision } from '../src/contenido/tipos';
 import { MATEMATICA } from '../src/misiones/matematica';
-import { conRedSimulada, continuar, crearParticipanteYEntrar, desbloquearPanel, esperarGuardado, foto, geogebraLocalDisponible } from './ayudas';
+import { conRedSimulada, continuar, crearParticipanteYEntrar, desbloquearPanel, esperarGuardado, foto, geogebraLocalDisponible, irASeccion, resolverEjercicios } from './ayudas';
 
 const archivo = JSON.parse(readFileSync('public/contenido/actividades.json', 'utf8')) as ArchivoActividades;
 const mision = (id: IdMision) => archivo.misiones.find((m) => m.id === id)!;
@@ -95,6 +95,8 @@ async function recorrer(page: Page, M: ConfigMision) {
   }
   await llenarTextos(page, 'Observación ficticia');
   await continuar(page);
+  await resolverEjercicios(page, M);
+  await continuar(page);
   await expect(page.getByRole('heading', { name: 'Terminaste la parte 2 de 3' })).toBeVisible();
   await page.getByRole('button', { name: 'Continuar con la parte 3' }).click();
 
@@ -141,7 +143,7 @@ async function recorrer(page: Page, M: ConfigMision) {
   // 8. Reflexión
   await llenarTextos(page, 'Reflexión ficticia');
   await page.getByRole('link', { name: 'Terminar la misión' }).click();
-  await expect(page.locator('.modulo', { hasText: M.titulo }).getByText('8 de 8 pasos completos')).toBeVisible();
+  await expect(page.locator('.modulo', { hasText: M.titulo }).getByText('9 de 9 pasos completos')).toBeVisible();
   await esperarGuardado(page);
 }
 
@@ -162,8 +164,8 @@ for (const id of ['senos', 'cosenos', 'heron', 'integradora'] as const) {
     await page.getByRole('row', { name: /DEMO-01/ }).getByRole('button', { name: 'Ver' }).click();
     const selector = page.getByLabel(/Misión/);
     if (await selector.count()) await selector.first().selectOption(id);
-    await expect(page.getByText('5. Problema'), errores.join(' / ')).toBeVisible();
-    await page.getByText('5. Problema').click();
+    await expect(page.getByText('6. Problema'), errores.join(' / ')).toBeVisible();
+    await page.getByText('6. Problema').click();
     await expect(page.getByText('Recomendación ficticia').first()).toBeVisible();
     await foto(page, `mision-${id}-panel`);
   });

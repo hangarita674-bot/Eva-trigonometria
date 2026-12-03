@@ -217,3 +217,25 @@ details > summary { cursor: pointer; font-weight: 600; min-height: 32px; }
 .grupo-parte .pasos { margin-bottom: 0; }
 @media (max-width: 560px) { .rejilla-partes { grid-template-columns: 3fr 1fr 4fr; gap: 6px; } .grupo-parte .nombre-parte { font-size: 0.7rem; } }
 .rejilla > * { min-width: 0; }
+
+/* Guía Matemática */
+.guia { border-left: 6px solid var(--acento); }
+.rejilla-guia { display: grid; gap: 8px 16px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+
+/* Panel docente con menú lateral */
+.panel-docente { display: grid; gap: 20px; max-width: 1280px; margin: 0 auto; padding: 16px; }
+@media (min-width: 900px) { .panel-docente { grid-template-columns: 230px minmax(0, 1fr); } }
+.menu-panel { display: flex; flex-wrap: wrap; gap: 6px; align-content: flex-start; }
+@media (min-width: 900px) { .menu-panel { flex-direction: column; flex-wrap: nowrap; position: sticky; top: 12px; } }
+.menu-panel button { text-align: left; border: 1px solid var(--borde); background: var(--superficie); color: var(--texto); padding: 9px 12px; border-radius: 8px; font: inherit; cursor: pointer; }
+.menu-panel button[aria-current="page"] { background: var(--primario); color: #fff; border-color: var(--primario); font-weight: 600; }
+.menu-panel button:focus-visible { outline: 3px solid var(--acento); outline-offset: 2px; }
+.panel-docente main { max-width: none; margin: 0; padding: 0; }
+.indicadores { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); margin-bottom: 16px; }
+.indicador { background: var(--superficie); border: 1px solid var(--borde); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; }
+.indicador strong { font-size: 1.6rem; color: var(--primario-oscuro); }
+.barra-fila { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) auto; gap: 10px; align-items: center; margin: 6px 0; }
+.barra { height: 12px; background: var(--primario-claro); border-radius: 6px; overflow: hidden; }
+.barra > div { height: 100%; background: var(--primario); }
+.rubrica { border: 1px solid var(--borde); border-radius: 8px; padding: 8px 12px; margin-bottom: 10px; }
+.respuesta-docente p { margin: 2px 0 10px; }

@@ -1,3 +1,4 @@
+import { autocomprobarEjercicio, type Ejercicio } from '../misiones/ejercicios';
 /**
  * Configuración editable de las actividades (sin tocar el código).
  * Vive en public/contenido/actividades.json y se edita desde el panel docente.
@@ -75,6 +76,16 @@ export interface ConfigProblema {
 /** Estado de desarrollo visible para estudiantes, docente y director. */
 export type EstadoDesarrollo = 'probada' | 'preliminar' | 'en_desarrollo';
 
+export interface ConfigAsistente {
+  activo: boolean;
+  /** Nivel máximo de pista que puede dar la Guía (1, 2 o 3). */
+  nivelMaximo: 1 | 2 | 3;
+  /** Consultas permitidas por estudiante en esta misión. */
+  limite: number;
+  /** Indicaciones pedagógicas del docente (se envían al servicio; sin datos de estudiantes). */
+  indicaciones: string;
+}
+
 export interface ConfigMision {
   id: IdMision;
   numero: number;
@@ -116,6 +127,14 @@ export interface ConfigMision {
     preguntaContraste: string;
   };
   problema: ConfigProblema | null;
+  /** Ejercicios progresivos (4 a 6), antes del reto. */
+  ejercicios: Ejercicio[];
+  /** Pregunta para interpretar el resultado del reto en la situación. */
+  preguntaInterpretacion: string;
+  /** Actividad de transferencia a una situación nueva (respuesta abierta). */
+  transferencia: { situacion: string; pregunta: string };
+  /** Configuración de Guía Matemática para esta misión. */
+  asistente: ConfigAsistente;
   bloques: BloqueMision[];
   justificacion: Pregunta[];
   comprobacion: Pregunta[];
@@ -189,8 +208,21 @@ export function validarMision(m: ConfigMision): Problema[] {
   }
   if (m.disponible) {
     const todos = m.bloques.flatMap((b) => b.pasos).sort((a, b) => a - b);
-    if (todos.join(',') !== '0,1,2,3,4,5,6,7') {
-      p.push({ campo: 'bloques', mensaje: 'Las partes de la misión deben cubrir los 8 pasos, cada uno una sola vez.', grave: true });
+    if (todos.join(',') !== '0,1,2,3,4,5,6,7,8') {
+      p.push({ campo: 'bloques', mensaje: 'Las partes de la misión deben cubrir los 9 pasos, cada uno una sola vez.', grave: true });
+    }
+    const ej = m.ejercicios ?? [];
+    if (ej.length < 4 || ej.length > 6) p.push({ campo: 'ejercicios', mensaje: `Debe haber entre 4 y 6 ejercicios progresivos (hay ${ej.length}).`, grave: true });
+    if (ej.filter((e) => e.tipo === 'numerico').length < 2) {
+      p.push({ campo: 'ejercicios', mensaje: 'Incluye al menos dos ejercicios numéricos con errores frecuentes diagnosticados.', grave: true });
+    }
+    for (let i = 1; i < ej.length; i++) {
+      if (ej[i].nivel < ej[i - 1].nivel) p.push({ campo: 'ejercicios', mensaje: 'Los ejercicios deben ir de menor a mayor nivel.', grave: false });
+    }
+    for (const e of ej) for (const x of autocomprobarEjercicio(e)) p.push({ campo: `ejercicios.${e.id}`, mensaje: x, grave: true });
+    if (!m.preguntaInterpretacion?.trim()) p.push({ campo: 'preguntaInterpretacion', mensaje: 'Falta la pregunta de interpretación del resultado.', grave: true });
+    if (!m.transferencia?.situacion?.trim() || !m.transferencia?.pregunta?.trim()) {
+      p.push({ campo: 'transferencia', mensaje: 'Falta la actividad de transferencia a una situación nueva.', grave: true });
     }
   }
   if (!m.exploracion.geogebra) p.push({ campo: 'exploracion.geogebra', mensaje: 'Sin GeoGebra configurado: se usa el explorador propio.', grave: false });

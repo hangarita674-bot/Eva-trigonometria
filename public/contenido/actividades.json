@@ -8,7 +8,7 @@
       "titulo": "Pitágoras: distancias y triángulos rectángulos",
       "moduloClassroom": "Triángulo rectángulo",
       "ciclo": 1,
-      "version": "1.0",
+      "version": "1.1",
       "disponible": true,
       "nota": "El teorema de Pitágoras es una herramienta geométrica complementaria, no una ley trigonométrica. Sirve cuando la situación forma un ángulo recto.",
       "situacion": {
@@ -247,20 +247,21 @@
         },
         {
           "id": "p2",
-          "titulo": "Explorar y descubrir la relación",
+          "titulo": "Explorar y practicar",
           "pasos": [
-            3
+            3,
+            4
           ],
-          "minutos": "15–20"
+          "minutos": "20–25"
         },
         {
           "id": "p3",
           "titulo": "Resolver, justificar y comprobar",
           "pasos": [
-            4,
             5,
             6,
-            7
+            7,
+            8
           ],
           "minutos": "20–25"
         }
@@ -320,7 +321,114 @@
         "preguntaDecision": "Con tus resultados de las partes A y B, ¿qué le recomendarías a la persona que va a revisar el aviso? Explica tu recomendación usando los números."
       },
       "estadoDesarrollo": "probada",
-      "notaEstado": "Versión 2.2: recorrido completo probado en Chrome. El video está pendiente de revisión docente."
+      "notaEstado": "Versión 2.2: recorrido completo probado en Chrome. El video está pendiente de revisión docente.",
+      "ejercicios": [
+        {
+          "id": "e1",
+          "nivel": 1,
+          "tipo": "opcion",
+          "enunciado": "En un triángulo rectángulo, ¿cuál de los lados es la hipotenusa?",
+          "opciones": [
+            {
+              "id": "opuesto",
+              "texto": "El lado que está frente al ángulo recto",
+              "pertinente": true,
+              "retro": "Así es: es siempre el lado más largo."
+            },
+            {
+              "id": "base",
+              "texto": "El lado que está en el suelo",
+              "pertinente": false,
+              "retro": "La posición no importa. Busca el lado que queda frente al ángulo de 90°."
+            },
+            {
+              "id": "corto",
+              "texto": "El lado más corto",
+              "pertinente": false,
+              "retro": "Revisa: la hipotenusa es el lado más largo del triángulo rectángulo."
+            }
+          ]
+        },
+        {
+          "id": "e2",
+          "nivel": 1,
+          "tipo": "numerico",
+          "enunciado": "Una pantalla rectangular mide 1,6 m de ancho y 0,6 m de alto. ¿Cuánto mide su diagonal?",
+          "etiqueta": "Diagonal de la pantalla",
+          "calculo": "hipotenusa",
+          "argumentos": [
+            1.6,
+            0.6
+          ],
+          "tolerancia": 0.05,
+          "pista": "La diagonal y los dos lados de la pantalla forman un triángulo rectángulo: ¿cuál de los tres es la hipotenusa?"
+        },
+        {
+          "id": "e3",
+          "nivel": 2,
+          "tipo": "numerico",
+          "enunciado": "Un cable tensor de 10 m va desde la punta de un poste de 8 m hasta el suelo. ¿A qué distancia de la base del poste queda el anclaje?",
+          "etiqueta": "Distancia de la base al anclaje",
+          "calculo": "cateto",
+          "argumentos": [
+            10,
+            8
+          ],
+          "tolerancia": 0.05,
+          "pista": "Aquí conoces la hipotenusa: la incógnita es un cateto. ¿Sumas o restas los cuadrados?"
+        },
+        {
+          "id": "e4",
+          "nivel": 2,
+          "tipo": "opcion",
+          "enunciado": "Un triángulo tiene ángulos de 50°, 60° y 70°. ¿Se puede usar el teorema de Pitágoras para relacionar sus lados?",
+          "opciones": [
+            {
+              "id": "no",
+              "texto": "No: ninguno de sus ángulos es recto",
+              "pertinente": true,
+              "retro": "Correcto. Pitágoras solo vale en triángulos rectángulos."
+            },
+            {
+              "id": "si",
+              "texto": "Sí: sirve para cualquier triángulo",
+              "pertinente": false,
+              "retro": "Revisa la condición del teorema: ¿qué ángulo tiene que haber?"
+            },
+            {
+              "id": "depende",
+              "texto": "Solo si los lados son números enteros",
+              "pertinente": false,
+              "retro": "Los números no deciden. Lo que importa es si hay un ángulo de 90°."
+            }
+          ]
+        },
+        {
+          "id": "e5",
+          "nivel": 3,
+          "tipo": "numerico",
+          "enunciado": "Una puerta mide 2,1 m de alto y 0,9 m de ancho. Se quiere pasar un tablero rígido de 2,4 m de largo en diagonal. Calcula la diagonal de la puerta y decide si el tablero cabe.",
+          "etiqueta": "Diagonal de la puerta",
+          "calculo": "hipotenusa",
+          "argumentos": [
+            2.1,
+            0.9
+          ],
+          "tolerancia": 0.05,
+          "pista": "Primero obtén la diagonal; después compárala con 2,4 m."
+        }
+      ],
+      "preguntaInterpretacion": "La altura que alcanza la escalera, ¿qué significa para quien va a subir? ¿Por qué no basta con «casi» alcanzar?",
+      "transferencia": {
+        "situacion": "Una persona quiere saber si un televisor de 1,4 m de diagonal cabe en un mueble que tiene 1,2 m de ancho y 0,7 m de alto.",
+        "pregunta": "¿Cómo lo decidirías? ¿Qué relación usarías y por qué?"
+      },
+      "asistente": {
+        "activo": true,
+        "nivelMaximo": 3,
+        "limite": 15,
+        "indicaciones": "Favorece preguntas antes que explicaciones. Recuerda revisar la calculadora en grados y las unidades."
+      }
     },
     {
       "id": "senos",
@@ -328,7 +436,7 @@
       "titulo": "Ley de senos: medición indirecta",
       "moduloClassroom": "Triángulos oblicuángulos",
       "ciclo": 1,
-      "version": "1.0",
+      "version": "1.1",
       "disponible": true,
       "estadoDesarrollo": "preliminar",
       "notaEstado": "Recorrido completo y matemática verificada con pruebas automáticas. Textos, video y tiempos pendientes de revisión docente.",
@@ -592,20 +700,21 @@
         },
         {
           "id": "p2",
-          "titulo": "Explorar y descubrir la relación",
+          "titulo": "Explorar y practicar",
           "pasos": [
-            3
+            3,
+            4
           ],
-          "minutos": "15–20"
+          "minutos": "20–25"
         },
         {
           "id": "p3",
           "titulo": "Resolver, justificar y comprobar",
           "pasos": [
-            4,
             5,
             6,
-            7
+            7,
+            8
           ],
           "minutos": "20–25"
         }
@@ -655,7 +764,116 @@
           "id": "porque",
           "texto": "¿Por qué hiciste esa revisión? ¿Qué te hizo dudar?"
         }
-      ]
+      ],
+      "ejercicios": [
+        {
+          "id": "e1",
+          "nivel": 1,
+          "tipo": "opcion",
+          "enunciado": "En el triángulo ABC, el lado a está frente al ángulo…",
+          "opciones": [
+            {
+              "id": "A",
+              "texto": "A",
+              "pertinente": true,
+              "retro": "Así es: cada lado se nombra con la letra minúscula de su ángulo opuesto."
+            },
+            {
+              "id": "B",
+              "texto": "B",
+              "pertinente": false,
+              "retro": "El lado a toca los vértices B y C. ¿Qué ángulo queda enfrente?"
+            },
+            {
+              "id": "C",
+              "texto": "C",
+              "pertinente": false,
+              "retro": "El lado a toca los vértices B y C. ¿Qué ángulo queda enfrente?"
+            }
+          ]
+        },
+        {
+          "id": "e2",
+          "nivel": 1,
+          "tipo": "numerico",
+          "enunciado": "Dos ángulos de un triángulo miden 48° y 77°. ¿Cuánto mide el tercero?",
+          "etiqueta": "Tercer ángulo",
+          "calculo": "tercer_angulo",
+          "argumentos": [
+            48,
+            77
+          ],
+          "tolerancia": 0.5,
+          "pista": "Los tres ángulos interiores de un triángulo suman una cantidad fija."
+        },
+        {
+          "id": "e3",
+          "nivel": 2,
+          "tipo": "numerico",
+          "enunciado": "En un triángulo, el lado de 20 m está frente a un ángulo de 55°. ¿Cuánto mide el lado que está frente al ángulo de 48°?",
+          "etiqueta": "Lado frente al ángulo de 48°",
+          "calculo": "senos_lado",
+          "argumentos": [
+            20,
+            55,
+            48
+          ],
+          "tolerancia": 0.05,
+          "pista": "Escribe la igualdad lado / sen(ángulo opuesto) para los dos pares."
+        },
+        {
+          "id": "e4",
+          "nivel": 2,
+          "tipo": "opcion",
+          "enunciado": "Conoces dos lados de un triángulo y el ángulo que forman entre ellos. ¿Sirve directamente la ley de senos para hallar el tercer lado?",
+          "opciones": [
+            {
+              "id": "no",
+              "texto": "No: falta un par completo de lado y ángulo opuesto",
+              "pertinente": true,
+              "retro": "Correcto. En ese caso conviene la ley de cosenos."
+            },
+            {
+              "id": "si",
+              "texto": "Sí, siempre sirve",
+              "pertinente": false,
+              "retro": "Revisa qué necesita la ley de senos: un lado junto con su ángulo opuesto."
+            },
+            {
+              "id": "pit",
+              "texto": "Sí, si se usa junto con Pitágoras",
+              "pertinente": false,
+              "retro": "Pitágoras necesita un ángulo recto. Revisa qué datos pide cada herramienta."
+            }
+          ]
+        },
+        {
+          "id": "e5",
+          "nivel": 3,
+          "tipo": "numerico",
+          "enunciado": "Para medir la distancia a un árbol al otro lado de un río, se marcan dos puntos P y Q separados 30 m. El ángulo en P mide 65° y el ángulo en Q mide 70°. ¿A qué distancia está el árbol del punto P?",
+          "etiqueta": "Distancia de P al árbol",
+          "calculo": "senos_lado",
+          "argumentos": [
+            30,
+            45,
+            70
+          ],
+          "tolerancia": 0.05,
+          "pista": "Primero halla el ángulo en el árbol. Luego identifica qué ángulo está frente al lado que buscas."
+        }
+      ],
+      "preguntaInterpretacion": "El cable necesario, ¿qué tan cerca queda de la longitud del rollo? ¿Qué pasaría si las medidas de los ángulos tuvieran un pequeño error?",
+      "transferencia": {
+        "situacion": "Desde dos esquinas de una cancha, separadas por una distancia conocida, se mide el ángulo hacia un mismo poste de luz.",
+        "pregunta": "¿Cómo hallarías la distancia de una esquina al poste? ¿Qué datos necesitas y qué ángulo debes calcular primero?"
+      },
+      "asistente": {
+        "activo": true,
+        "nivelMaximo": 3,
+        "limite": 15,
+        "indicaciones": "Favorece preguntas antes que explicaciones. Recuerda revisar la calculadora en grados y las unidades."
+      }
     },
     {
       "id": "cosenos",
@@ -663,7 +881,7 @@
       "titulo": "Ley de cosenos: distancias entre extremos",
       "moduloClassroom": "Triángulos oblicuángulos",
       "ciclo": 2,
-      "version": "1.0",
+      "version": "1.1",
       "disponible": true,
       "estadoDesarrollo": "preliminar",
       "notaEstado": "Recorrido completo y matemática verificada con pruebas automáticas. Video pendiente de configurar; textos y tiempos pendientes de revisión docente.",
@@ -916,20 +1134,21 @@
         },
         {
           "id": "p2",
-          "titulo": "Explorar y descubrir la relación",
+          "titulo": "Explorar y practicar",
           "pasos": [
-            3
+            3,
+            4
           ],
-          "minutos": "15–20"
+          "minutos": "20–25"
         },
         {
           "id": "p3",
           "titulo": "Resolver, justificar y comprobar",
           "pasos": [
-            4,
             5,
             6,
-            7
+            7,
+            8
           ],
           "minutos": "20–25"
         }
@@ -979,7 +1198,117 @@
           "id": "porque",
           "texto": "¿Por qué hiciste esa revisión? ¿Qué te hizo dudar?"
         }
-      ]
+      ],
+      "ejercicios": [
+        {
+          "id": "e1",
+          "nivel": 1,
+          "tipo": "opcion",
+          "enunciado": "Para hallar el lado c con la ley de cosenos, ¿qué ángulo se usa?",
+          "opciones": [
+            {
+              "id": "comprendido",
+              "texto": "El ángulo comprendido entre los lados a y b",
+              "pertinente": true,
+              "retro": "Así es: es el ángulo opuesto al lado c."
+            },
+            {
+              "id": "cualquiera",
+              "texto": "Cualquiera de los tres",
+              "pertinente": false,
+              "retro": "No: c² = a² + b² − 2ab·cos C usa el ángulo que forman a y b."
+            },
+            {
+              "id": "recto",
+              "texto": "El ángulo recto",
+              "pertinente": false,
+              "retro": "La ley de cosenos sirve también sin ángulo recto."
+            }
+          ]
+        },
+        {
+          "id": "e2",
+          "nivel": 1,
+          "tipo": "numerico",
+          "enunciado": "Dos lados de un triángulo miden 6 m y 10 m y forman un ángulo de 50°. ¿Cuánto mide el tercer lado?",
+          "etiqueta": "Tercer lado",
+          "calculo": "cosenos_lado",
+          "argumentos": [
+            6,
+            10,
+            50
+          ],
+          "tolerancia": 0.05,
+          "pista": "Escribe c² = a² + b² − 2ab·cos θ, con la calculadora en grados."
+        },
+        {
+          "id": "e3",
+          "nivel": 2,
+          "tipo": "numerico",
+          "enunciado": "Un triángulo tiene lados de 7 m, 8 m y 10 m. ¿Cuánto mide el ángulo opuesto al lado de 10 m?",
+          "etiqueta": "Ángulo opuesto al lado de 10 m",
+          "calculo": "cosenos_angulo",
+          "argumentos": [
+            7,
+            8,
+            10
+          ],
+          "tolerancia": 0.2,
+          "pista": "Despeja cos θ y usa la tecla cos⁻¹ en grados."
+        },
+        {
+          "id": "e4",
+          "nivel": 2,
+          "tipo": "opcion",
+          "enunciado": "Dos tramos de 300 m y 450 m forman un ángulo de 120°. La distancia entre sus extremos será…",
+          "opciones": [
+            {
+              "id": "mayor",
+              "texto": "Mayor que √(300² + 450²)",
+              "pertinente": true,
+              "retro": "Correcto: con un ángulo mayor de 90°, cos θ es negativo y el término −2ab·cos θ suma."
+            },
+            {
+              "id": "menor",
+              "texto": "Menor que √(300² + 450²)",
+              "pertinente": false,
+              "retro": "Piensa en el signo de cos 120°: ¿qué le pasa al término −2ab·cos θ?"
+            },
+            {
+              "id": "igual",
+              "texto": "Igual a √(300² + 450²)",
+              "pertinente": false,
+              "retro": "Eso solo pasa con un ángulo de 90°."
+            }
+          ]
+        },
+        {
+          "id": "e5",
+          "nivel": 3,
+          "tipo": "numerico",
+          "enunciado": "Dos senderos de 120 m y 85 m salen de la misma entrada y forman un ángulo de 130°. ¿Qué distancia hay entre sus extremos?",
+          "etiqueta": "Distancia entre los extremos",
+          "calculo": "cosenos_lado",
+          "argumentos": [
+            120,
+            85,
+            130
+          ],
+          "tolerancia": 0.1,
+          "pista": "Cuidado con el signo de cos 130°."
+        }
+      ],
+      "preguntaInterpretacion": "La distancia entre los extremos, ¿es mayor o menor que la que tendría el ángulo recto? ¿Cómo lo explicas con el ángulo de 72°?",
+      "transferencia": {
+        "situacion": "Un bus recorre 12 km por una avenida, gira y recorre 7 km por otra. El ángulo entre las dos avenidas es de 105°.",
+        "pregunta": "¿Cómo hallarías la distancia en línea recta entre la salida y la llegada? ¿Por qué no sirve Pitágoras?"
+      },
+      "asistente": {
+        "activo": true,
+        "nivelMaximo": 3,
+        "limite": 15,
+        "indicaciones": "Favorece preguntas antes que explicaciones. Recuerda revisar la calculadora en grados y las unidades."
+      }
     },
     {
       "id": "heron",
@@ -987,7 +1316,7 @@
       "titulo": "Fórmula de Herón: áreas triangulares",
       "moduloClassroom": "Áreas de triángulos",
       "ciclo": 2,
-      "version": "1.0",
+      "version": "1.1",
       "disponible": true,
       "estadoDesarrollo": "preliminar",
       "notaEstado": "Recorrido completo y matemática verificada con pruebas automáticas. Video pendiente de configurar; textos y tiempos pendientes de revisión docente.",
@@ -1041,9 +1370,15 @@
         ]
       },
       "video": {
-        "url": null,
+        "url": "https://www.youtube.com/watch?v=QtHQFAbgdPU",
         "titulo": "Fórmula de Herón: área con tres lados",
-        "fuente": null,
+        "fuente": {
+          "canal": "Matemáticas profe Alex",
+          "tituloOriginal": "Área del triángulo conociendo los tres lados | FÓRMULA DE HERÓN",
+          "publicado": "2016-10-11",
+          "verificacion": "Título, canal y fecha comprobados en la página de YouTube el 2026-12-03. Duración y reproducción completa no confirmadas desde el entorno de desarrollo.",
+          "revisadoPorDocente": false
+        },
         "preguntaCuriosidad": "Si solo conoces los tres lados de un terreno triangular y no puedes medir su altura, ¿crees que se puede calcular su área? ¿Cómo lo intentarías?",
         "comprension": {
           "items": [
@@ -1227,20 +1562,21 @@
         },
         {
           "id": "p2",
-          "titulo": "Explorar y descubrir la relación",
+          "titulo": "Explorar y practicar",
           "pasos": [
-            3
+            3,
+            4
           ],
-          "minutos": "15–20"
+          "minutos": "20–25"
         },
         {
           "id": "p3",
           "titulo": "Resolver, justificar y comprobar",
           "pasos": [
-            4,
             5,
             6,
-            7
+            7,
+            8
           ],
           "minutos": "20–25"
         }
@@ -1290,7 +1626,117 @@
           "id": "porque",
           "texto": "¿Por qué hiciste esa revisión? ¿Qué te hizo dudar?"
         }
-      ]
+      ],
+      "ejercicios": [
+        {
+          "id": "e1",
+          "nivel": 1,
+          "tipo": "opcion",
+          "enunciado": "¿Se puede formar un triángulo con lados de 4 m, 6 m y 11 m?",
+          "opciones": [
+            {
+              "id": "no",
+              "texto": "No: 4 + 6 es menor que 11",
+              "pertinente": true,
+              "retro": "Correcto: cada lado debe ser menor que la suma de los otros dos."
+            },
+            {
+              "id": "si",
+              "texto": "Sí: con tres lados siempre se forma",
+              "pertinente": false,
+              "retro": "Intenta dibujarlo: ¿alcanzan los lados de 4 y 6 m a unirse por encima del de 11 m?"
+            },
+            {
+              "id": "isosceles",
+              "texto": "Solo si dos lados fueran iguales",
+              "pertinente": false,
+              "retro": "La condición es otra: compara cada lado con la suma de los otros dos."
+            }
+          ]
+        },
+        {
+          "id": "e2",
+          "nivel": 1,
+          "tipo": "numerico",
+          "enunciado": "Un triángulo tiene lados de 8 m, 11 m y 17 m. ¿Cuál es su semiperímetro?",
+          "etiqueta": "Semiperímetro",
+          "calculo": "semiperimetro",
+          "argumentos": [
+            8,
+            11,
+            17
+          ],
+          "tolerancia": 0.05,
+          "pista": "El semiperímetro es la mitad del perímetro."
+        },
+        {
+          "id": "e3",
+          "nivel": 2,
+          "tipo": "numerico",
+          "enunciado": "Calcula el área del mismo triángulo de lados 8 m, 11 m y 17 m.",
+          "etiqueta": "Área",
+          "calculo": "heron",
+          "argumentos": [
+            8,
+            11,
+            17
+          ],
+          "tolerancia": 0.05,
+          "pista": "Usa el semiperímetro que obtuviste y calcula cada resta por separado."
+        },
+        {
+          "id": "e4",
+          "nivel": 2,
+          "tipo": "numerico",
+          "enunciado": "Otro camino: un triángulo tiene dos lados de 5 m y 7 m que forman un ángulo de 40°. Calcula su área con ½·a·b·sen θ.",
+          "etiqueta": "Área",
+          "calculo": "area_lal",
+          "argumentos": [
+            5,
+            7,
+            40
+          ],
+          "tolerancia": 0.05,
+          "pista": "Multiplica la mitad de los dos lados por el seno del ángulo que forman."
+        },
+        {
+          "id": "e5",
+          "nivel": 3,
+          "tipo": "opcion",
+          "enunciado": "Un lote tiene lados de 12 m, 16 m y 20 m. ¿Qué procedimientos dan su área?",
+          "opciones": [
+            {
+              "id": "ambos",
+              "texto": "Herón y también base × altura / 2, porque 12² + 16² = 20² (hay ángulo recto)",
+              "pertinente": true,
+              "retro": "Así es: puedes comparar los dos caminos y deben dar el mismo resultado."
+            },
+            {
+              "id": "heron",
+              "texto": "Solo la fórmula de Herón",
+              "pertinente": false,
+              "retro": "Revisa si el triángulo es rectángulo: compara 12² + 16² con 20²."
+            },
+            {
+              "id": "base",
+              "texto": "Solo base × altura / 2",
+              "pertinente": false,
+              "retro": "Herón sirve siempre que conozcas los tres lados. ¿Puedes usar los dos caminos?"
+            }
+          ]
+        }
+      ],
+      "preguntaInterpretacion": "¿Qué significa el área en metros cuadrados para la compra de abono? ¿Por qué no se compra una fracción de bulto?",
+      "transferencia": {
+        "situacion": "Una familia quiere pintar una pared con forma de triángulo y solo puede medir sus tres bordes con una cinta.",
+        "pregunta": "¿Cómo calcularía cuánta pintura comprar? ¿Qué debe comprobar antes de calcular?"
+      },
+      "asistente": {
+        "activo": true,
+        "nivelMaximo": 3,
+        "limite": 15,
+        "indicaciones": "Favorece preguntas antes que explicaciones. Recuerda revisar la calculadora en grados y las unidades."
+      }
     },
     {
       "id": "integradora",
@@ -1298,7 +1744,7 @@
       "titulo": "Misión integradora",
       "moduloClassroom": "Los tres módulos",
       "ciclo": 2,
-      "version": "1.0",
+      "version": "1.1",
       "disponible": true,
       "estadoDesarrollo": "preliminar",
       "notaEstado": "Recorrido completo y matemática verificada con pruebas automáticas. Sin video ni GeoGebra (se reemplazan por un repaso en texto y un clasificador de situaciones). Pendiente de revisión docente.",
@@ -1554,20 +2000,21 @@
         },
         {
           "id": "p2",
-          "titulo": "Clasificar situaciones",
+          "titulo": "Clasificar situaciones y practicar",
           "pasos": [
-            3
+            3,
+            4
           ],
-          "minutos": "10–15"
+          "minutos": "20–25"
         },
         {
           "id": "p3",
           "titulo": "Resolver las cuatro obras y justificar",
           "pasos": [
-            4,
             5,
             6,
-            7
+            7,
+            8
           ],
           "minutos": "25–35"
         }
@@ -1617,8 +2064,147 @@
           "id": "porque",
           "texto": "¿Por qué hiciste esa revisión? ¿Qué te hizo dudar?"
         }
-      ]
+      ],
+      "ejercicios": [
+        {
+          "id": "e1",
+          "nivel": 1,
+          "tipo": "opcion",
+          "enunciado": "Datos: dos lados de 14 m y 22 m y el ángulo de 35° que forman. Se pide el tercer lado. ¿Qué herramienta conviene?",
+          "opciones": [
+            {
+              "id": "cosenos",
+              "texto": "Ley de cosenos",
+              "pertinente": true,
+              "retro": "Correcto: dos lados y el ángulo comprendido."
+            },
+            {
+              "id": "senos",
+              "texto": "Ley de senos",
+              "pertinente": false,
+              "retro": "Falta un par lado-ángulo opuesto completo."
+            },
+            {
+              "id": "pit",
+              "texto": "Teorema de Pitágoras",
+              "pertinente": false,
+              "retro": "El ángulo no es recto."
+            }
+          ]
+        },
+        {
+          "id": "e2",
+          "nivel": 1,
+          "tipo": "opcion",
+          "enunciado": "Se conoce un lado de 18 m y un ángulo de 40° de un terreno triangular. ¿Se puede calcular su área?",
+          "opciones": [
+            {
+              "id": "no",
+              "texto": "No: los datos son insuficientes",
+              "pertinente": true,
+              "retro": "Correcto: con un lado y un ángulo hay infinitos triángulos posibles."
+            },
+            {
+              "id": "si",
+              "texto": "Sí, con Herón",
+              "pertinente": false,
+              "retro": "Herón necesita los tres lados."
+            },
+            {
+              "id": "lal",
+              "texto": "Sí, con ½·a·b·sen θ",
+              "pertinente": false,
+              "retro": "Esa fórmula necesita dos lados."
+            }
+          ]
+        },
+        {
+          "id": "e3",
+          "nivel": 2,
+          "tipo": "opcion",
+          "enunciado": "Un terreno tiene lados de 6 m, 8 m y 10 m y el metro cuadrado cuesta $45.000. Se pide el área. ¿Qué datos usas?",
+          "opciones": [
+            {
+              "id": "lados",
+              "texto": "Los tres lados; el precio no se necesita para el área",
+              "pertinente": true,
+              "retro": "Correcto: el precio sirve después, para el costo, no para el área."
+            },
+            {
+              "id": "todo",
+              "texto": "Todos los datos, incluido el precio",
+              "pertinente": false,
+              "retro": "¿El precio cambia el tamaño del terreno?"
+            },
+            {
+              "id": "dos",
+              "texto": "Solo dos lados",
+              "pertinente": false,
+              "retro": "Con dos lados y sin ángulo no se determina el triángulo. Aquí tienes los tres."
+            }
+          ]
+        },
+        {
+          "id": "e4",
+          "nivel": 2,
+          "tipo": "numerico",
+          "enunciado": "Una zona triangular mide 11 m, 14 m y 19 m de lado. ¿Cuál es su área?",
+          "etiqueta": "Área",
+          "calculo": "heron",
+          "argumentos": [
+            11,
+            14,
+            19
+          ],
+          "tolerancia": 0.05,
+          "pista": "Decide primero la herramienta según los datos: ¿conoces una altura?"
+        },
+        {
+          "id": "e5",
+          "nivel": 3,
+          "tipo": "numerico",
+          "enunciado": "En un triángulo, el lado de 25 m está frente a un ángulo de 40°. ¿Cuánto mide el lado frente al ángulo de 75°?",
+          "etiqueta": "Lado frente al ángulo de 75°",
+          "calculo": "senos_lado",
+          "argumentos": [
+            25,
+            40,
+            75
+          ],
+          "tolerancia": 0.05,
+          "pista": "Tienes un par lado-ángulo opuesto completo. ¿Qué herramienta lo aprovecha?"
+        }
+      ],
+      "preguntaInterpretacion": "Elige una de las cuatro obras: ¿qué significa tu resultado para la junta? ¿Es razonable comparado con los datos?",
+      "transferencia": {
+        "situacion": "Para instalar una red de luces en un patio triangular, se conocen dos lados y el ángulo entre ellos; además se necesita la superficie para poner piso.",
+        "pregunta": "¿Qué herramientas usarías, en qué orden y por qué?"
+      },
+      "asistente": {
+        "activo": true,
+        "nivelMaximo": 3,
+        "limite": 15,
+        "indicaciones": "Favorece preguntas antes que explicaciones. Recuerda revisar la calculadora en grados y las unidades."
+      }
     }
   ],
-  "historial": []
+  "historial": [
+    {
+      "fecha": "2026-12-03T12:00:00.000Z",
+      "mision": "general",
+      "ciclo": 1,
+      "versionAnterior": "1.0",
+      "versionNueva": "1.1",
+      "campos": [
+        "ejercicios",
+        "preguntaInterpretacion",
+        "transferencia",
+        "asistente",
+        "video (Herón)"
+      ],
+      "evidencia": "Requisitos del docente-investigador para la versión de pilotaje (no proviene de datos de estudiantes).",
+      "modificacion": "Se agregan 5 ejercicios progresivos por misión (paso 5), una pregunta de interpretación del resultado, una actividad de transferencia y la Guía Matemática en modo demostración. Se configura el video de Herón (Matemáticas profe Alex, pendiente de revisión docente).",
+      "justificacion": "Ofrecer práctica graduada con diagnóstico de errores frecuentes antes del reto y apoyos de razonamiento sin entregar soluciones."
+    }
+  ]
 }

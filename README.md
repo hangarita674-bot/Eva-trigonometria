@@ -1,4 +1,4 @@
-# EVA Trigonometría aplicada · versión 0.3 (prototipo funcional en desarrollo)
+# EVA Trigonometría aplicada · versión 0.4 (prototipo funcional en desarrollo)
 
 Entorno virtual de aprendizaje para la investigación doctoral *Entorno virtual de aprendizaje para resolver problemas de trigonometría aplicada con adultos de jornada nocturna: investigación basada en diseño* (Colegio Aulas Colombianas San Luis IED, Bogotá · Doctorado en Educación, UTEL).
 
@@ -9,29 +9,21 @@ Entorno virtual de aprendizaje para la investigación doctoral *Entorno virtual 
 
 ## Qué incluye esta versión
 
-Classroom sigue siendo el organizador del curso. La plataforma es el espacio de las misiones.
+Classroom organiza el curso (paquete listo para publicar a mano: `docs/classroom-paquete.md`); la plataforma es el espacio de las misiones.
 
-| Misión | Ciclo | Estado |
-|---|---|---|
-| 1. Pitágoras: la escalera y el aviso | 1 | Implementada y probada (recorrido en Chrome, video y GeoGebra) |
-| 2. Ley de senos: el poste al otro lado del canal | 1 | Versión preliminar probada (recorrido completo automático; video pendiente de revisión docente) |
-| 3. Ley de cosenos: riego en la huerta | 2 | Versión preliminar probada (sin video configurado: explicación en texto) |
-| 4. Fórmula de Herón: la huerta comunitaria | 2 | Versión preliminar probada (sin video configurado: explicación en texto) |
-| 5. Misión integradora: plan del parque | 2 | Versión preliminar probada (clasificador de herramientas en lugar de GeoGebra) |
-
-Cada misión sigue la ruta situación → predicción → video → exploración → problema → justificación → comprobación → reflexión, en tres partes de 15 a 25 min que se pueden retomar. Las construcciones GeoGebra (`public/contenido/geogebra/`) se crearon y verificaron dentro de GeoGebra (ver `docs/geogebra-modulo-1.md` y `scripts/geogebra/crear-construcciones.mjs`). Si GeoGebra o YouTube no cargan, hay explorador propio y explicación en texto.
-
-| Función | Estado |
+| Componente | Estado |
 |---|---|
-| Revisión formativa de resultados (tolerancias, unidades, errores frecuentes, sin revelar el resultado) | Implementada y probada en las 5 misiones |
-| Guardado cifrado en el navegador, sin conexión, aviso de dos pestañas, respaldo para cambiar de computador | Implementado y probado |
-| Actualización de la PWA por aviso, sin borrar respuestas | Implementada y probada (`e2e/actualizacion.spec.ts`) |
-| Panel docente y editor de actividades con versiones y registro de cambios | Implementado (modo demostración) |
-| Envío a servidor (Apps Script / Sheets) | **En desarrollo, desactivado**; requisitos en `docs/requisitos-servidor.md` |
-| Pretest A, postest B, rúbrica | Fuera del repositorio público, para una implementación con acceso protegido |
-| Foto del cuaderno | Preparada y desactivada |
+| Misión 1 · Pitágoras | Implementada y probada en Chrome con datos ficticios |
+| Misiones 2–5 · Senos, cosenos, Herón, integradora | Versión preliminar probada: recorrido completo automático; pendiente de revisión docente y pilotaje |
+| Ruta de 9 pasos: situación, predicción, video, exploración, **ejercicios progresivos (5 por misión, con errores frecuentes diagnosticados)**, reto con interpretación, justificación, comprobación, reflexión y transferencia | Implementada; respuestas calculadas por código y verificadas |
+| Videos | Pitágoras, senos y Herón (Matemáticas profe Alex), pendientes de revisión docente; cosenos e integradora con explicación en texto |
+| GeoGebra | Pitágoras, senos, cosenos y Herón creados y verificados dentro de GeoGebra; explorador propio si falla |
+| **Pruebas A y B** | Pantallas, guardado con control de versión, duración efectiva, entrega, habilitación docente, calificación manual de 4 dimensiones con historial, exportación y comparación descriptiva. **Servidor protegido diseñado y probado con PostgreSQL local** (`supabase/`); sin servidor creado, la versión pública usa problemas **ficticios** |
+| **Guía Matemática** | Consultas estructuradas sin texto libre ni datos personales; función de servidor preparada; **en modo demostración (respuestas programadas, no IA)**. Ficha técnica: `docs/guia-matematica.md` |
+| Panel docente con menú lateral | Panel principal, participantes, respuestas, contenidos y solucionario, evaluación, bitácora IBD, Guía, configuración |
+| Guardado cifrado, sin conexión, respaldo, actualización PWA sin pérdida | Implementado y probado |
 
-Resultados de la última ejecución de pruebas: `docs/resultados-pruebas.md`. Publicación y actualización: `docs/publicacion-y-actualizacion.md`.
+Manuales: `docs/manual-estudiante.md`, `docs/manual-docente.md`. Servidor: `docs/instalacion-servidor.md`. Pruebas: `docs/resultados-pruebas.md`. Publicación: `docs/publicacion-y-actualizacion.md`.
 
 ## Seguridad y datos
 - No hay participantes, credenciales, hashes ni claves en el código. En modo demostración, «Crear participante de demostración» genera un participante DEMO-0n y una credencial que se muestra una sola vez; en el navegador queda solo su hash (PBKDF2).

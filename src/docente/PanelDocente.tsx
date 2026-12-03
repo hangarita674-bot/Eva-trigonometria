@@ -1,6 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { FUNCIONES, MODO, VERSION_EVA } from '../config';
+import { MODO, VERSION_EVA } from '../config';
 import { claveDemo } from '../demo/demo';
 import { obtenerRegistros } from '../datos/proveedores';
 import type { RegistroParticipante } from '../seguridad/credenciales';
@@ -11,6 +11,8 @@ import { formatear } from '../matematica/numeros';
 import { useContenido } from '../contenido/ContenidoContext';
 import { EditorActividades, EnlacesClassroom, RegistroCambios } from './EditorActividades';
 import { Aviso } from '../componentes/basicos';
+import { Evaluacion, useDatosEvaluacion } from '../evaluacion/EvaluacionDocente';
+import { Bitacora, ConfigAsistente, Configuracion, PanelPrincipal, Solucionario } from './Secciones';
 import { listarRegistros } from '../datos/almacen';
 import { descargarJSON, type ArchivoRespaldo } from '../datos/respaldo';
 import { PASOS_MISION, type EstadoParticipante } from '../datos/tipos';
@@ -42,6 +44,18 @@ interface Dato {
   estado: EstadoParticipante;
   origen: Origen;
 }
+
+type Seccion = 'inicio' | 'participantes' | 'respuestas' | 'contenidos' | 'evaluacion' | 'investigacion' | 'asistente' | 'configuracion';
+const SECCIONES: [Seccion, string][] = [
+  ['inicio', 'Panel principal'],
+  ['participantes', 'Participantes'],
+  ['respuestas', 'Respuestas de misiones'],
+  ['contenidos', 'Gestión de contenidos'],
+  ['evaluacion', 'Evaluación A y B'],
+  ['investigacion', 'Investigación (IBD)'],
+  ['asistente', 'Guía Matemática'],
+  ['configuracion', 'Configuración'],
+];
 
 export function PanelDocente() {
   const [desb, setDesb] = useState<Desbloqueo | null>(null);
@@ -152,7 +166,8 @@ function PantallaDesbloqueo({ onListo }: { onListo: (d: Desbloqueo) => void }) {
 function Panel({ desb }: { desb: Desbloqueo }) {
   const [datos, setDatos] = useState<Record<string, Dato>>({});
   const [msgs, setMsgs] = useState<string[]>([]);
-  const [pestana, setPestana] = useState<'participantes' | 'respuestas' | 'actividades' | 'enlaces' | 'registro' | 'seguridad'>('participantes');
+  const [pestana, setPestana] = useState<Seccion>('inicio');
+  const evaluacion = useDatosEvaluacion();
   const { actividades } = useContenido();
   const [seleccion, setSeleccion] = useState<string>('');
 
@@ -213,79 +228,67 @@ function Panel({ desb }: { desb: Desbloqueo }) {
     return [...codigos].sort().map((codigo) => ({ codigo, r: registros.find((x) => x.codigo === codigo), d: datos[codigo] }));
   }, [datos, registros]);
 
+  const estados = Object.values(datos).map((d) => d.estado);
+  const ir = (s: string) => setPestana(s as Seccion);
   return (
-    <main id="contenido">
-      <h1>Panel docente-investigador</h1>
-      {desb.demo && <Aviso tipo="demo">Clave de demostración: solo puede abrir datos ficticios.</Aviso>}
-
-      <div className="tarjeta">
-        <h2>Reunir respuestas</h2>
-        <p>
-          Las respuestas se leen <strong>en este navegador</strong> con tu clave privada. No se suben a ningún servidor.
-        </p>
-        <div className="acciones">
-          <button type="button" className="boton" onClick={() => void recolectarEquipo()}>
-            Leer las respuestas guardadas en este equipo
-          </button>
-          <label className="boton secundario" style={{ marginBottom: 0 }}>
-            Importar respaldos (.json)
-            <input type="file" accept=".json,application/json" multiple className="oculto-visual" onChange={(e) => e.target.files && void importar(e.target.files)} />
-          </label>
-          <button
-            type="button"
-            className="boton secundario"
-            disabled={!Object.keys(datos).length}
-            onClick={() =>
-              descargarJSON(`actividades-formativas-${MODO === 'demo' ? 'DEMO-' : ''}${new Date().toISOString().slice(0, 10)}.json`, {
-                formato: 'EVA-exportacion-v1',
-                modo: MODO,
-                advertencia: MODO === 'demo' ? 'DATOS FICTICIOS DE DEMOSTRACIÓN. No usar como datos de investigación.' : undefined,
-                versionEva: VERSION_EVA,
-                exportado: new Date().toISOString(),
-                participantes: Object.values(datos).map((d) => d.estado),
-              })
-            }
-          >
-            Exportar JSON
-          </button>
-        </div>
-        <div aria-live="polite">
-          {msgs.length > 0 && (
-            <ul className="texto-suave" style={{ fontSize: '0.9rem' }}>
-              {msgs.map((m, i) => (
-                <li key={i}>{m}</li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </div>
-
-      <div role="tablist" aria-label="Secciones del panel" className="acciones" style={{ marginBottom: 12 }}>
-        {(
-          [
-            ['participantes', 'Participantes'],
-            ['respuestas', 'Respuestas'],
-            ['actividades', 'Actividades'],
-            ['enlaces', 'Enlaces para Classroom'],
-            ['registro', 'Registro de cambios'],
-            ['seguridad', 'Estado y seguridad'],
-          ] as const
-        ).map(([id, t]) => (
-          <button
-            key={id}
-            role="tab"
-            aria-selected={pestana === id}
-            className={`boton ${pestana === id ? '' : 'secundario'} pequeno`}
-            onClick={() => setPestana(id)}
-            type="button"
-          >
+    <div className="panel-docente">
+      <nav className="menu-panel" aria-label="Secciones del panel docente">
+        {SECCIONES.map(([id, t]) => (
+          <button key={id} type="button" aria-current={pestana === id ? 'page' : undefined} onClick={() => setPestana(id)}>
             {t}
           </button>
         ))}
-      </div>
+      </nav>
+      <main id="contenido">
+      <h1>{SECCIONES.find(([id]) => id === pestana)?.[1]}</h1>
+      {desb.demo && <Aviso tipo="demo">Clave de demostración: solo puede abrir datos ficticios.</Aviso>}
 
+      {pestana === 'inicio' && <PanelPrincipal estados={estados} evaluacion={evaluacion} irA={ir} />}
       {pestana === 'participantes' && (
-        <div className="tarjeta" role="tabpanel">
+        <>
+      <div className="tarjeta">
+          <h2>Reunir respuestas</h2>
+          <p>
+            Las respuestas se leen <strong>en este navegador</strong> con tu clave privada. No se suben a ningún servidor.
+          </p>
+          <div className="acciones">
+            <button type="button" className="boton" onClick={() => void recolectarEquipo()}>
+              Leer las respuestas guardadas en este equipo
+            </button>
+            <label className="boton secundario" style={{ marginBottom: 0 }}>
+              Importar respaldos (.json)
+              <input type="file" accept=".json,application/json" multiple className="oculto-visual" onChange={(e) => e.target.files && void importar(e.target.files)} />
+            </label>
+            <button
+              type="button"
+              className="boton secundario"
+              disabled={!Object.keys(datos).length}
+              onClick={() =>
+                descargarJSON(`actividades-formativas-${MODO === 'demo' ? 'DEMO-' : ''}${new Date().toISOString().slice(0, 10)}.json`, {
+                  formato: 'EVA-exportacion-v1',
+                  modo: MODO,
+                  advertencia: MODO === 'demo' ? 'DATOS FICTICIOS DE DEMOSTRACIÓN. No usar como datos de investigación.' : undefined,
+                  versionEva: VERSION_EVA,
+                  exportado: new Date().toISOString(),
+                  participantes: Object.values(datos).map((d) => d.estado),
+                })
+              }
+            >
+              Exportar JSON
+            </button>
+          </div>
+          <div aria-live="polite">
+            {msgs.length > 0 && (
+              <ul className="texto-suave" style={{ fontSize: '0.9rem' }}>
+                {msgs.map((m, i) => (
+                  <li key={i}>{m}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+  
+          <div className="tarjeta" role="tabpanel">
           <h2>Participantes</h2>
           <div className="desplazable">
           <table className="datos">
@@ -339,8 +342,8 @@ function Panel({ desb }: { desb: Desbloqueo }) {
             «—» significa que no hay datos leídos de este participante en este navegador, no que no haya trabajado.
           </p>
         </div>
+        </>
       )}
-
       {pestana === 'respuestas' && (
         <div className="tarjeta" role="tabpanel">
           <h2>Respuestas por misión</h2>
@@ -361,39 +364,27 @@ function Panel({ desb }: { desb: Desbloqueo }) {
         </div>
       )}
 
-      {pestana === 'actividades' && (
-        <div role="tabpanel">
+      {pestana === 'contenidos' && (
+        <>
           <EditorActividades />
-        </div>
+          <Solucionario />
+        </>
       )}
-      {pestana === 'enlaces' && (
-        <div role="tabpanel">
-          <EnlacesClassroom />
-        </div>
-      )}
-      {pestana === 'registro' && (
-        <div role="tabpanel">
+      {pestana === 'evaluacion' && <Evaluacion datos={evaluacion} />}
+      {pestana === 'investigacion' && (
+        <>
+          <Bitacora />
           <RegistroCambios historial={actividades?.historial ?? []} />
-        </div>
+        </>
       )}
-
-      {pestana === 'seguridad' && (
-        <div className="tarjeta" role="tabpanel">
-          <h2>Estado de funciones y seguridad</h2>
-          <table className="datos">
-            <tbody>
-              <tr><th>Versión del EVA</th><td>{VERSION_EVA}</td></tr>
-              <tr><th>Modo</th><td>{MODO === 'demo' ? 'Demostración (datos ficticios)' : 'Aplicación real'}</td></tr>
-              <tr><th>Envío al servidor (Apps Script)</th><td>{FUNCIONES.envioServidor ? 'Activo' : 'Desactivado: pendiente de revisión de permisos, autenticación, control de acceso, cifrado y errores'}</td></tr>
-              <tr><th>Foto del cuaderno</th><td>{FUNCIONES.fotoCuaderno ? 'Activa' : 'Preparada, desactivada'}</td></tr>
-              <tr><th>Clave del investigador en uso</th><td className="mono">{desb.idClave}</td></tr>
-              <tr><th>Guardado local</th><td>IndexedDB, cifrado AES-GCM con la credencial del estudiante y copia cifrada con tu clave pública</td></tr>
-              <tr><th>Calificación automática</th><td>No existe. Las respuestas abiertas y las pruebas A y B se califican manualmente.</td></tr>
-            </tbody>
-          </table>
-        </div>
+      {pestana === 'asistente' && <ConfigAsistente estados={estados} />}
+      {pestana === 'configuracion' && (
+        <Configuracion idClave={desb.idClave}>
+          <EnlacesClassroom />
+        </Configuracion>
       )}
-    </main>
+      </main>
+    </div>
   );
 }
 
@@ -499,7 +490,20 @@ function VistaMision({ e, id }: { e: EstadoParticipante; id: IdMision }) {
         <Respuesta etiqueta={M.exploracion.preguntaContraste} valor={p.exploracion.contraste} />
       </details>
       <details>
-        <summary>5. Problema</summary>
+        <summary>5. Ejercicios</summary>
+        {M.ejercicios.map((ej, i) => {
+          const r = p.ejercicios[ej.id];
+          return (
+            <Respuesta
+              key={ej.id}
+              etiqueta={`Ejercicio ${i + 1} (${ej.tipo === 'opcion' ? 'opción' : 'numérico'})`}
+              valor={r && `${ej.tipo === 'opcion' ? `elegida: ${r.opcion}` : `${r.valor} ${r.unidad}`} · revisiones: ${r.intentos.length} · último resultado: ${r.resultado || '—'}`}
+            />
+          );
+        })}
+      </details>
+      <details>
+        <summary>6. Problema</summary>
         <Respuesta etiqueta="Esquema en palabras" valor={p.problema.esquemaTexto} />
         {p.problema.dibujo ? (
           <img src={p.problema.dibujo} alt={`Esquema dibujado por ${e.codigo}`} style={{ maxWidth: '100%', border: '1px solid var(--borde)', borderRadius: 8 }} />
@@ -520,25 +524,39 @@ function VistaMision({ e, id }: { e: EstadoParticipante; id: IdMision }) {
             />
           );
         })}
+        <Respuesta etiqueta={M.preguntaInterpretacion || 'Interpretación'} valor={p.interpretacion} />
         <Respuesta etiqueta="Recomendación" valor={p.problema.decision} />
       </details>
       <details>
-        <summary>6. Justificación</summary>
+        <summary>7. Justificación</summary>
         {M.justificacion.map((q) => (
           <Respuesta key={q.id} etiqueta={q.texto} valor={p.justificacion[q.id]} />
         ))}
       </details>
       <details>
-        <summary>7. Comprobación</summary>
+        <summary>8. Comprobación</summary>
         <Respuesta etiqueta="Marcas" valor={M.comprobacion.filter((m) => p.comprobacion.marcas[m.id]).map((m) => `✓ ${m.texto}`).join('\n')} />
         <Respuesta etiqueta="Lo que mostró la simulación" valor={p.comprobacion.simulacion} />
         <Respuesta etiqueta="Nota" valor={p.comprobacion.nota} />
       </details>
       <details>
-        <summary>8. Reflexión</summary>
+        <summary>9. Reflexión y transferencia</summary>
         {M.reflexion.map((q) => (
           <Respuesta key={q.id} etiqueta={q.texto} valor={p.reflexion[q.id]} />
         ))}
+        <Respuesta etiqueta={M.transferencia?.pregunta ?? 'Transferencia'} valor={p.transferencia} />
+      </details>
+      <details>
+        <summary>Modalidad de ayuda (registro para describir la intervención)</summary>
+        <Respuesta
+          etiqueta="Modalidades disponibles durante la misión"
+          valor={['pistas programadas', ...(p.ayuda?.modalidades ?? []).map((m) => (m === 'pistas_y_guia_ia' ? 'Guía con IA' : m === 'pistas_y_guia_simulada' ? 'Guía simulada (demostración)' : 'pistas programadas'))].filter((v, i, a) => a.indexOf(v) === i).join(' · ')}
+        />
+        <Respuesta
+          etiqueta="Uso de la Guía (solo contadores)"
+          valor={p.ayuda && `consultas: ${Object.values(p.ayuda.consultas).reduce((s, n) => s + n, 0)} · por nivel 1/2/3: ${p.ayuda.niveles.join('/')} · «continuar sin la Guía»: ${p.ayuda.sinGuia} · bloqueadas: ${p.ayuda.bloqueadas}`}
+        />
+        <Respuesta etiqueta="Versiones de la actividad usadas" valor={p.versionesActividad.join(', ')} />
       </details>
       <details>
         <summary>Registro de proceso ({eventos.length} eventos)</summary>

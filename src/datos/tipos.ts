@@ -15,7 +15,7 @@ export interface EventoProceso {
   t: string;
   modulo: string;
   paso: string;
-  tipo: 'pista' | 'revision' | 'paso_completado' | 'entrada';
+  tipo: 'pista' | 'revision' | 'paso_completado' | 'entrada' | 'ejercicio' | 'guia';
   detalle: Record<string, unknown>;
 }
 
@@ -69,6 +69,13 @@ export interface EstadoMision {
     respuestas: Record<string, RespuestaParte>;
     decision: string;
   };
+  /** Ejercicios progresivos: respuesta, intentos y último resultado de la revisión. */
+  ejercicios: Record<string, { valor: string; unidad: string; opcion: string; intentos: string[]; resultado: string }>;
+  /** Interpretación del resultado del reto y actividad de transferencia. */
+  interpretacion: string;
+  transferencia: string;
+  /** Modalidad de ayuda disponible y contadores de uso (sin conversaciones ni texto del estudiante). */
+  ayuda: RegistroAyuda;
   justificacion: Record<string, string>;
   comprobacion: { marcas: Record<string, boolean>; nota: string; simulacion: string };
   reflexion: Record<string, string>;
@@ -115,11 +122,27 @@ export const PASOS_MISION = [
   'Predicción',
   'Video',
   'Exploración',
+  'Ejercicios',
   'Problema',
   'Justificación',
   'Comprobación',
   'Reflexión',
 ] as const;
+
+export type ModalidadAyuda = 'pistas_programadas' | 'pistas_y_guia_simulada' | 'pistas_y_guia_ia';
+export interface RegistroAyuda {
+  /** Modalidades que estuvieron disponibles durante la misión. */
+  modalidades: ModalidadAyuda[];
+  /** Consultas a la Guía por tipo de dificultad (solo contadores). */
+  consultas: Record<string, number>;
+  /** Nivel de pista solicitado a la Guía: [nivel 1, nivel 2, nivel 3]. */
+  niveles: [number, number, number];
+  /** Veces que eligió «Continuar sin la Guía». */
+  sinGuia: number;
+  /** Consultas bloqueadas por el control de datos. */
+  bloqueadas: number;
+}
+export const ayudaInicial = (): RegistroAyuda => ({ modalidades: [], consultas: {}, niveles: [0, 0, 0], sinGuia: 0, bloqueadas: 0 });
 
 export function estadoMisionInicial(): EstadoMision {
   return {
@@ -131,6 +154,10 @@ export function estadoMisionInicial(): EstadoMision {
     video: { curiosidad: '', medio: '', comprension: {}, intentos: {}, respuestaAbierta: '' },
     exploracion: { mediciones: [], respuestas: {}, relacion: '', contraste: '' },
     problema: { esquemaTexto: '', dibujo: null, respuestas: {}, decision: '' },
+    ejercicios: {},
+    interpretacion: '',
+    transferencia: '',
+    ayuda: ayudaInicial(),
     justificacion: {},
     comprobacion: { marcas: {}, nota: '', simulacion: '' },
     reflexion: {},
@@ -171,6 +198,10 @@ function completarMision(x: Partial<EstadoMision> & Record<string, unknown>): Es
       ...(x.problema ?? {}),
       respuestas: { ...(x.problema?.respuestas ?? {}) },
     },
+    ejercicios: { ...(x.ejercicios ?? {}) },
+    interpretacion: x.interpretacion ?? '',
+    transferencia: x.transferencia ?? '',
+    ayuda: { ...ayudaInicial(), ...(x.ayuda ?? {}) },
     justificacion: { ...(x.justificacion ?? {}) },
     comprobacion: { ...base.comprobacion, ...(x.comprobacion ?? {}) },
     reflexion: { ...(x.reflexion ?? {}) },
@@ -178,7 +209,11 @@ function completarMision(x: Partial<EstadoMision> & Record<string, unknown>): Es
     versionesActividad: x.versionesActividad ?? [],
   };
   delete (m as unknown as Record<string, unknown>).reto;
-  if (!Array.isArray(x.completados) || x.completados.length !== PASOS_MISION.length) {
+  // Versión 0.3 (8 pasos): se insertó «Ejercicios» como paso 5. Se conserva el avance.
+  if (Array.isArray(x.completados) && x.completados.length === PASOS_MISION.length - 1) {
+    m.completados = [...x.completados.slice(0, 4), false, ...x.completados.slice(4)];
+    m.pasoActual = (x.pasoActual ?? 0) >= 4 ? (x.pasoActual ?? 0) + 1 : (x.pasoActual ?? 0);
+  } else if (!Array.isArray(x.completados) || x.completados.length !== PASOS_MISION.length) {
     m.completados = base.completados;
     m.pasoActual = 0;
   }

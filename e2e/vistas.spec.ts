@@ -26,7 +26,7 @@ for (const t of tamanos) {
     await expect(page.getByRole('heading', { name: '1. Situación' })).toBeVisible();
     await page.screenshot({ path: `${dir}/${t.nombre}-3-situacion.png`, fullPage: true });
     await page.getByRole('button', { name: /Problema/ }).click();
-    await expect(page.getByRole('heading', { name: '5. Problema' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '6. Problema' })).toBeVisible();
     await page.screenshot({ path: `${dir}/${t.nombre}-4-problema.png`, fullPage: true });
     await page.getByRole('button', { name: /Exploración/ }).click();
     if (t.width >= 600) await expect(page.locator('[data-estado-geogebra="listo"]')).toBeVisible({ timeout: 60_000 });
