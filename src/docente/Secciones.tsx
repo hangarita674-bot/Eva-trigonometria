@@ -207,11 +207,10 @@ export function Bitacora() {
         {visibles.length === 0 ? <p className="texto-suave">Sin entradas.</p> : (
           <div className="desplazable">
             <table className="datos">
-              <thead><tr><th>Fecha</th><th>Momento</th><th>Tipo</th><th>Misión</th><th>Descripción</th><th>Evidencia y justificación</th><th>Versiones</th></tr></thead>
+              <thead><tr><th>Momento</th><th>Tipo</th><th>Misión</th><th>Descripción</th><th>Evidencia y justificación</th><th>Versiones</th></tr></thead>
               <tbody>
                 {visibles.map((x) => (
                   <tr key={x.id}>
-                    <td>{new Date(x.creadoEn).toLocaleDateString('es-CO')}</td>
                     <td>{CICLOS[x.ciclo]}</td>
                     <td>{TIPOS[x.tipo]}</td>
                     <td>{x.mision || 'General'}</td>
