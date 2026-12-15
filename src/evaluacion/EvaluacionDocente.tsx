@@ -29,7 +29,6 @@ import {
 import { compararPrePost, descargarTexto, filasExportacion, totalIntento, type ResumenComparacion } from './resultados';
 
 const ESTADOS: Record<EstadoPrueba, string> = { cerrada: 'Cerrada', habilitada: 'Habilitada', finalizada: 'Finalizada' };
-const fecha = (s: string | null) => (s ? new Date(s).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' }) : '—');
 
 export function useDatosEvaluacion() {
   const [pruebas, setPruebas] = useState<InfoPrueba[]>([]);
@@ -137,7 +136,7 @@ export function ControlPruebas({ datos }: { datos: ReturnType<typeof useDatosEva
           <ul>
             {datos.historial.map((h, k) => (
               <li key={k}>
-                {fecha(h.cambiadoEn)} · Prueba {h.pruebaId}: {h.estadoAnterior ? ESTADOS[h.estadoAnterior] : '—'} → {ESTADOS[h.estadoNuevo]}
+                Prueba {h.pruebaId}: {h.estadoAnterior ? ESTADOS[h.estadoAnterior] : '—'} → {ESTADOS[h.estadoNuevo]}
                 {h.motivo && ` · ${h.motivo}`}
               </li>
             ))}
@@ -198,7 +197,6 @@ export function Evaluacion({ datos }: { datos: ReturnType<typeof useDatosEvaluac
                   <th>Código</th>
                   <th>Prueba</th>
                   <th>Estado</th>
-                  <th>Duración efectiva</th>
                   <th>Calificación</th>
                   <th />
                 </tr>
@@ -210,8 +208,7 @@ export function Evaluacion({ datos }: { datos: ReturnType<typeof useDatosEvaluac
                     <tr key={i.id}>
                       <td className="mono">{i.codigo}</td>
                       <td>{i.pruebaId}</td>
-                      <td>{i.estado === 'entregado' ? `Entregada ${fecha(i.entregadoEn)}` : i.estado === 'en_curso' ? 'En curso' : 'Anulada'}</td>
-                      <td>{Math.round(i.segundosActivos / 60)} min</td>
+                      <td>{i.estado === 'entregado' ? 'Entregada' : i.estado === 'en_curso' ? 'En curso' : 'Anulada'}</td>
                       <td>
                         {t.calificadas}/16 dimensiones · {t.confirmadas === 16 ? `${t.total}/48 confirmado` : 'sin confirmar'}
                       </td>
@@ -232,7 +229,7 @@ export function Evaluacion({ datos }: { datos: ReturnType<typeof useDatosEvaluac
             type="button"
             className="boton secundario"
             disabled={!datos.intentos.length}
-            onClick={() => descargarTexto(`eva-resultados-pruebas-${new Date().toISOString().slice(0, 10)}.csv`, filasExportacion(datos.intentos, datos.calif), 'text/csv')}
+            onClick={() => descargarTexto('eva-resultados-pruebas.csv', filasExportacion(datos.intentos, datos.calif), 'text/csv')}
           >
             Exportar resultados (CSV)
           </button>
@@ -332,8 +329,7 @@ function VistaIntento({ intentoId, onCerrar }: { intentoId: string; onCerrar: ()
           {intento.codigo} · Prueba {intento.pruebaId}
         </h2>
         <p>
-          Estado: {intento.estado} · Inicio {fecha(intento.iniciadoEn)} · Entrega {fecha(intento.entregadoEn)} · Duración efectiva{' '}
-          {Math.round(intento.segundosActivos / 60)} min · Dispositivo: {intento.dispositivo || '—'}
+          Estado: {intento.estado} · Dispositivo: {intento.dispositivo || '—'}
         </p>
         <p>
           <strong>
@@ -387,7 +383,7 @@ function VistaIntento({ intentoId, onCerrar }: { intentoId: string; onCerrar: ()
         <ul>
           {hist.map((h, k) => (
             <li key={k}>
-              {fecha(h.cambiadoEn)} · P{h.numero} · {DIMENSIONES.find((d) => d.id === h.dimension)?.nombre}: {h.puntajeAnterior ?? '—'} → {h.puntajeNuevo}
+              P{h.numero} · {DIMENSIONES.find((d) => d.id === h.dimension)?.nombre}: {h.puntajeAnterior ?? '—'} → {h.puntajeNuevo}
               {h.confirmada ? ' (confirmada)' : ''} {h.observacion && `· ${h.observacion}`}
             </li>
           ))}
