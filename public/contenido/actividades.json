@@ -884,7 +884,7 @@
       "version": "1.1",
       "disponible": true,
       "estadoDesarrollo": "preliminar",
-      "notaEstado": "Recorrido completo y matemática verificada con pruebas automáticas. Video pendiente de configurar; textos y tiempos pendientes de revisión docente.",
+      "notaEstado": "Recorrido completo y matemática verificada con pruebas automáticas. Explicación en texto con ejemplo resuelto y comprobación de comprensión.",
       "nota": "La ley de cosenos relaciona dos lados, el ángulo que forman y el lado opuesto a ese ángulo. Cuando el ángulo es recto, se convierte en el teorema de Pitágoras.",
       "situacion": {
         "titulo": "Riego en la huerta",
@@ -1300,8 +1300,8 @@
       ],
       "preguntaInterpretacion": "La distancia entre los extremos, ¿es mayor o menor que la que tendría el ángulo recto? ¿Cómo lo explicas con el ángulo de 72°?",
       "transferencia": {
-        "situacion": "Un bus recorre 12 km por una avenida, gira y recorre 7 km por otra. El ángulo entre las dos avenidas es de 105°.",
-        "pregunta": "¿Cómo hallarías la distancia en línea recta entre la salida y la llegada? ¿Por qué no sirve Pitágoras?"
+        "situacion": "Dos paradas están a 12 km y 7 km de un cruce, cada una por una avenida diferente. Vistas desde el cruce, las direcciones hacia las paradas forman un ángulo de 105°.",
+        "pregunta": "¿Cómo hallarías la distancia en línea recta entre las dos paradas? ¿Por qué el ángulo dado impide aplicar directamente el teorema de Pitágoras?"
       },
       "asistente": {
         "activo": true,
@@ -1747,7 +1747,7 @@
       "version": "1.1",
       "disponible": true,
       "estadoDesarrollo": "preliminar",
-      "notaEstado": "Recorrido completo y matemática verificada con pruebas automáticas. Sin video ni GeoGebra (se reemplazan por un repaso en texto y un clasificador de situaciones). Pendiente de revisión docente.",
+      "notaEstado": "Recorrido completo y matemática verificada con pruebas automáticas. Incluye una lectura de repaso y un clasificador de situaciones para elegir y justificar el procedimiento.",
       "nota": "En esta misión no se indica qué herramienta usar: hay que decidir y justificar a partir de los datos de cada situación.",
       "situacion": {
         "titulo": "Plan de mejoramiento del parque",
@@ -1886,7 +1886,7 @@
           "Ley de senos: relaciona cada lado con el seno de su ángulo opuesto. Es útil con dos ángulos y un lado, o con un lado, su ángulo opuesto y otro dato.",
           "Ley de cosenos: relaciona dos lados, el ángulo que forman y el lado opuesto a ese ángulo. Es útil con dos lados y el ángulo comprendido, o con los tres lados para hallar un ángulo.",
           "Fórmula de Herón: da el área de un triángulo a partir de sus tres lados, sin necesidad de la altura.",
-          "Para decidir, pregúntate: ¿hay un ángulo recto? ¿Qué lados y qué ángulos conozco? ¿Se pide un lado, un ángulo o una superficie?"
+          "Antes de usar Herón, comprueba que los tres lados cierren un triángulo. Conserva los decimales del lado calculado hasta obtener el área final. Para decidir, pregúntate: ¿hay un ángulo recto? ¿Qué lados y qué ángulos conozco? ¿Se pide un lado, un ángulo o una superficie?"
         ]
       },
       "exploracion": {
@@ -2178,7 +2178,7 @@
       "preguntaInterpretacion": "Elige una de las cuatro obras: ¿qué significa tu resultado para la junta? ¿Es razonable comparado con los datos?",
       "transferencia": {
         "situacion": "Para instalar una red de luces en un patio triangular, se conocen dos lados y el ángulo entre ellos; además se necesita la superficie para poner piso.",
-        "pregunta": "¿Qué herramientas usarías, en qué orden y por qué?"
+        "pregunta": "Si los lados conocidos miden 5 m y 7 m y forman 60°, calcula el tercer lado y el área. Explica qué herramienta usas en cada paso y expresa el área en m²."
       },
       "asistente": {
         "activo": true,
