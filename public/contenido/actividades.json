@@ -146,8 +146,7 @@
         "fuente": {
           "canal": "Matemáticas profe Alex",
           "tituloOriginal": "Teorema de Pitágoras | Introducción",
-          "publicado": "2016-09-30",
-          "verificacion": "Existencia, canal y fecha comprobados en la página de YouTube el 2026-11-30. La duración y si sigue siendo público no se pudieron confirmar desde el entorno de desarrollo. El contenido lo debe revisar la docente antes de usarlo con estudiantes.",
+          "verificacion": "Existencia y canal comprobados en YouTube. La duración y si sigue siendo público no se pudieron confirmar desde el entorno de desarrollo. El contenido lo debe revisar la docente antes de usarlo con estudiantes.",
           "revisadoPorDocente": false
         }
       },
@@ -499,7 +498,6 @@
         "fuente": {
           "canal": "Matemáticas profe Alex",
           "tituloOriginal": "Teorema del Seno | Introducción",
-          "publicado": "",
           "verificacion": "El título, el canal y el tema se comprobaron en YouTube. La lectura permite completar la actividad si el video no está disponible.",
           "revisadoPorDocente": false
         },
@@ -1376,7 +1374,6 @@
         "fuente": {
           "canal": "Matemáticas profe Alex",
           "tituloOriginal": "Área del triángulo conociendo los tres lados | FÓRMULA DE HERÓN",
-          "publicado": "",
           "verificacion": "El título, el canal y el tema se comprobaron en YouTube. La lectura permite completar la actividad si el video no está disponible.",
           "revisadoPorDocente": false
         },
@@ -2192,7 +2189,6 @@
   ],
   "historial": [
     {
-      "fecha": "2026-12-03T12:00:00.000Z",
       "mision": "general",
       "ciclo": 1,
       "versionAnterior": "1.0",
