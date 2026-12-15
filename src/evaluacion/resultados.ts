@@ -75,13 +75,13 @@ export function compararPrePost(intentos: IntentoDocente[], calif: Calificacion[
 
 /** CSV (separador «;» y coma decimal, para abrir en Excel en español). */
 export function filasExportacion(intentos: IntentoDocente[], calif: Calificacion[]): string {
-  const cab = ['codigo', 'prueba', 'estado', 'inicio', 'entrega', 'minutos_efectivos'];
+  const cab = ['codigo', 'prueba', 'estado'];
   for (let n = 1; n <= 4; n++) for (const d of DIMENSIONES) cab.push(`p${n}_${d.id}`);
   cab.push('total_0_48', 'dimensiones_confirmadas');
   const filas = intentos.map((i) => {
     const celdas = puntajesConsolidados(i.id, calif);
     const t = totalIntento(i.id, calif);
-    const fila: (string | number)[] = [i.codigo, i.pruebaId, i.estado, i.iniciadoEn, i.entregadoEn ?? '', (i.segundosActivos / 60).toFixed(1).replace('.', ',')];
+    const fila: (string | number)[] = [i.codigo, i.pruebaId, i.estado];
     for (let n = 1; n <= 4; n++) for (const d of DIMENSIONES) fila.push(celdas.find((c) => c.numero === n && c.dimension === d.id)?.puntaje ?? '');
     fila.push(t.total, t.confirmadas);
     return fila;
