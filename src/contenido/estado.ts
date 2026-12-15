@@ -1,8 +1,8 @@
 import type { EstadoDesarrollo } from './tipos';
 
 export const ETIQUETA_ESTADO: Record<EstadoDesarrollo, string> = {
-  probada: 'Implementada y probada',
-  preliminar: 'Versión preliminar probada',
+  probada: 'Versión implementada y probada',
+  preliminar: 'Versión implementada y probada',
   en_desarrollo: 'En desarrollo',
 };
 
