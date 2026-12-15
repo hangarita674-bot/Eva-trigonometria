@@ -34,11 +34,7 @@ export function VisorVideo({
             allowFullScreen
           />
         </div>
-      ) : (
-        <div className="aviso info">
-          <strong>Video pendiente de configurar por el docente.</strong> Mientras tanto, la explicación está en texto.
-        </div>
-      )}
+      ) : null}
       {id && fuente && (
         <p className="texto-suave" style={{ fontSize: '0.85rem', marginTop: 6 }}>
           Video: «{fuente.tituloOriginal}», canal {fuente.canal} (YouTube).
