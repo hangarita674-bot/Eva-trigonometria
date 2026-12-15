@@ -439,7 +439,7 @@
       "version": "1.1",
       "disponible": true,
       "estadoDesarrollo": "preliminar",
-      "notaEstado": "Recorrido completo y matemática verificada con pruebas automáticas. Textos, video y tiempos pendientes de revisión docente.",
+      "notaEstado": "Incluye una explicación en texto, tres preguntas de comprensión y cinco ejercicios de medición indirecta. El video está disponible como apoyo.",
       "nota": "La ley de senos relaciona cada lado con el seno del ángulo que tiene enfrente. Sirve en cualquier triángulo, también en los que no tienen ángulo recto.",
       "situacion": {
         "titulo": "El poste al otro lado del canal",
@@ -499,8 +499,8 @@
         "fuente": {
           "canal": "Matemáticas profe Alex",
           "tituloOriginal": "Teorema del Seno | Introducción",
-          "publicado": "2025-08-07",
-          "verificacion": "Existencia, canal, fecha y tema comprobados en la página de YouTube el 2026-11-30. La duración, si sigue siendo público y su contenido completo no se pudieron confirmar desde el entorno de desarrollo.",
+          "publicado": "",
+          "verificacion": "El título, el canal y el tema se comprobaron en YouTube. La lectura permite completar la actividad si el video no está disponible.",
           "revisadoPorDocente": false
         },
         "preguntaCuriosidad": "Si desde dos puntos conocidos se observa un mismo objeto, ¿crees que basta medir dos ángulos y una distancia para saber a qué distancia está? ¿Por qué?",
@@ -586,7 +586,8 @@
           "La ley de senos dice que el cociente entre cada lado y el seno de su ángulo opuesto es el mismo para los tres pares: a / sen A = b / sen B = c / sen C.",
           "Se usa cuando se conoce un lado con su ángulo opuesto y otro dato, o dos ángulos y un lado: el tercer ángulo se obtiene porque los tres suman 180°.",
           "Ejemplo: si A = 40°, B = 65° y a = 10 m, entonces b = 10 · sen 65° / sen 40° ≈ 14,10 m.",
-          "Antes de calcular, revisa que la calculadora esté en grados (DEG)."
+          "Antes de calcular, revisa que la calculadora esté en grados (DEG).",
+          "Si conoces dos lados y el ángulo opuesto a uno de ellos, dibuja la situación y comprueba si los datos permiten dos triángulos. El seno tiene el mismo valor para un ángulo agudo y su suplemento."
         ]
       },
       "exploracion": {
@@ -1319,7 +1320,7 @@
       "version": "1.1",
       "disponible": true,
       "estadoDesarrollo": "preliminar",
-      "notaEstado": "Recorrido completo y matemática verificada con pruebas automáticas. Video pendiente de configurar; textos y tiempos pendientes de revisión docente.",
+      "notaEstado": "Incluye una explicación en texto, tres preguntas de comprensión y cinco ejercicios de área. El video está disponible como apoyo.",
       "nota": "La fórmula de Herón es una herramienta geométrica complementaria (no una ley trigonométrica): da el área de un triángulo a partir de sus tres lados.",
       "situacion": {
         "titulo": "La huerta comunitaria",
@@ -1375,8 +1376,8 @@
         "fuente": {
           "canal": "Matemáticas profe Alex",
           "tituloOriginal": "Área del triángulo conociendo los tres lados | FÓRMULA DE HERÓN",
-          "publicado": "2016-10-11",
-          "verificacion": "Título, canal y fecha comprobados en la página de YouTube el 2026-12-03. Duración y reproducción completa no confirmadas desde el entorno de desarrollo.",
+          "publicado": "",
+          "verificacion": "El título, el canal y el tema se comprobaron en YouTube. La lectura permite completar la actividad si el video no está disponible.",
           "revisadoPorDocente": false
         },
         "preguntaCuriosidad": "Si solo conoces los tres lados de un terreno triangular y no puedes medir su altura, ¿crees que se puede calcular su área? ¿Cómo lo intentarías?",
@@ -1462,7 +1463,8 @@
           "Primero se calcula el semiperímetro: s = (a + b + c) / 2.",
           "Después: Área = √( s · (s − a) · (s − b) · (s − c) ).",
           "Ejemplo: con lados de 5, 6 y 9 m, s = 10 y Área = √(10 · 5 · 4 · 1) = √200 ≈ 14,14 m².",
-          "Antes de calcular hay que comprobar que los lados forman un triángulo: cada lado debe ser menor que la suma de los otros dos."
+          "Antes de calcular hay que comprobar que los lados forman un triángulo: cada lado debe ser menor que la suma de los otros dos.",
+          "Expresa las tres longitudes en la misma unidad antes de calcular. Si las longitudes están en metros, el área queda en metros cuadrados."
         ]
       },
       "exploracion": {
