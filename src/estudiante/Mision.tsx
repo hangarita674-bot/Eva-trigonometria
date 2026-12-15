@@ -464,7 +464,7 @@ function PasoVideo({ p, cambiar, M, registrar }: PropsPaso) {
   return (
     <>
       <div className="tarjeta">
-        <h2>Antes del video</h2>
+        <h2>Antes de revisar la explicación</h2>
         <CampoTexto etiqueta={M.video.preguntaCuriosidad} ayuda="No importa si no estás seguro: escribe tu idea." valor={v.curiosidad} onCambio={(t) => cv({ curiosidad: t })} filas={3} />
         {!mostrar && (
           <button
@@ -504,7 +504,7 @@ function PasoVideo({ p, cambiar, M, registrar }: PropsPaso) {
                   ['texto', 'Leí la explicación en texto'],
                   ['ambos', 'Las dos cosas'],
                 ] as const
-              ).map(([id, t]) => (
+              ).filter(([id]) => M.video.url || id === 'texto').map(([id, t]) => (
                 <label className="opcion" key={id}>
                   <input type="radio" name="medio" checked={v.medio === id} onChange={() => cv({ medio: id })} />
                   {t}
@@ -513,7 +513,7 @@ function PasoVideo({ p, cambiar, M, registrar }: PropsPaso) {
             </fieldset>
           </div>
           <div className="tarjeta">
-            <h2>Después del video: comprueba lo que entendiste</h2>
+            <h2>Comprueba lo que entendiste</h2>
             <p className="texto-suave">Tres preguntas cortas. Si eliges una opción que no es la adecuada, lee la explicación y vuelve a intentarlo.</p>
             {M.video.comprension.items.map((it, n) => {
               const elegida = it.opciones.find((o) => o.id === v.comprension[it.id]);
