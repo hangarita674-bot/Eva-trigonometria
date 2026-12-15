@@ -108,7 +108,7 @@ export interface ConfigMision {
     fuente: {
       canal: string;
       tituloOriginal: string;
-      publicado: string;
+      publicado?: string;
       verificacion: string;
       revisadoPorDocente: boolean;
     } | null;
@@ -142,7 +142,7 @@ export interface ConfigMision {
 }
 
 export interface CambioActividad {
-  fecha: string;
+  fecha?: string;
   mision: IdMision | 'general';
   ciclo: 1 | 2;
   versionAnterior: string;
