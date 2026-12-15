@@ -174,7 +174,6 @@ export function EditorActividades() {
       const anterior = mReg.version;
       mm.version = siguienteVersion(anterior);
       historial.push({
-        fecha: new Date().toISOString(),
         mision: sel,
         ciclo: cicloCambio,
         versionAnterior: anterior,
@@ -187,7 +186,6 @@ export function EditorActividades() {
     }
     if (cambioUrl) {
       historial.push({
-        fecha: new Date().toISOString(),
         mision: 'general',
         ciclo: cicloCambio,
         versionAnterior: '—',
@@ -269,7 +267,7 @@ export function EditorActividades() {
         {m.video.fuente && (
           <div className="tarjeta" style={{ padding: 12 }}>
             <p style={{ marginBottom: 6 }}>
-              <strong>Procedencia:</strong> «{m.video.fuente.tituloOriginal}», {m.video.fuente.canal}, publicado {m.video.fuente.publicado}.
+              <strong>Procedencia:</strong> «{m.video.fuente.tituloOriginal}», {m.video.fuente.canal}.
             </p>
             <p className="texto-suave" style={{ fontSize: '0.88rem' }}>{m.video.fuente.verificacion}</p>
             <label className="opcion">
@@ -492,7 +490,7 @@ export function RegistroCambios({ historial }: { historial: CambioActividad[] })
           <table className="datos">
             <thead>
               <tr>
-                <th>Fecha</th>
+                
                 <th>Misión</th>
                 <th>Ciclo</th>
                 <th>Versión</th>
@@ -505,7 +503,6 @@ export function RegistroCambios({ historial }: { historial: CambioActividad[] })
             <tbody>
               {[...historial].reverse().map((h, i) => (
                 <tr key={i}>
-                  <td>{new Date(h.fecha).toLocaleString('es-CO')}</td>
                   <td>{h.mision}</td>
                   <td>{h.ciclo}</td>
                   <td>
