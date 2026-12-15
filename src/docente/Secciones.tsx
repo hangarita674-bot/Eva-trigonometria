@@ -200,7 +200,7 @@ export function Bitacora() {
             </select>
           </div>
           <button type="button" className="boton secundario" disabled={!lista.length}
-            onClick={() => descargarTexto(`bitacora-ibd-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({ formato: 'EVA-bitacora-v1', modo: MODO, entradas: lista }, null, 2), 'application/json')}>
+            onClick={() => descargarTexto('bitacora-ibd.json', JSON.stringify({ formato: 'EVA-bitacora-v1', modo: MODO, entradas: lista.map(({ creadoEn, ...entrada }) => entrada) }, null, 2), 'application/json')}>
             Exportar bitácora
           </button>
         </div>
@@ -260,7 +260,6 @@ export function ConfigAsistente({ estados }: { estados: EstadoParticipante[] }) 
       }
       return;
     }
-    const ahora = new Date().toISOString();
     const original = actividades!;
     const cambiadas = borrador.misiones.filter((m) => JSON.stringify(m.asistente) !== JSON.stringify(original.misiones.find((o) => o.id === m.id)?.asistente));
     const nuevo = {
@@ -269,7 +268,7 @@ export function ConfigAsistente({ estados }: { estados: EstadoParticipante[] }) 
       historial: [
         ...borrador.historial,
         ...cambiadas.map((m) => ({
-          fecha: ahora, mision: m.id, ciclo: m.ciclo, versionAnterior: m.version, versionNueva: siguienteVersion(m.version), campos: ['asistente'],
+          mision: m.id, ciclo: m.ciclo, versionAnterior: m.version, versionNueva: siguienteVersion(m.version), campos: ['asistente'],
           evidencia: 'Configuración docente de la Guía Matemática.', modificacion: `Guía ${m.asistente.activo ? 'activada' : 'desactivada'}, nivel máximo ${m.asistente.nivelMaximo}, límite ${m.asistente.limite}.`,
           justificacion: 'Ajuste de la modalidad de ayuda disponible en la misión.',
         })),
@@ -418,7 +417,7 @@ export function Configuracion({ idClave, children }: { idClave: string; children
     try {
     const s = await servicioPruebas();
     const [pruebas, intentos, calificaciones, bitacora] = await Promise.all([s.listarPruebas(), s.listarIntentos(), s.calificaciones(), s.listarBitacora()]);
-    descargarTexto(`respaldo-panel-${MODO}-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({ formato: 'EVA-respaldo-panel-v1', modo: MODO, versionEva: VERSION_EVA, exportado: new Date().toISOString(), pruebas, intentos, calificaciones, bitacora }, null, 2), 'application/json');
+    descargarTexto(`respaldo-panel-${MODO}.json`, JSON.stringify({ formato: 'EVA-respaldo-panel-v1', modo: MODO, versionEva: VERSION_EVA, pruebas, intentos: intentos.map(({ iniciadoEn, entregadoEn, segundosActivos, ...intento }) => intento), calificaciones: calificaciones.map(({ actualizadoEn, ...calificacion }) => calificacion), bitacora: bitacora.map(({ creadoEn, ...entrada }) => entrada) }, null, 2), 'application/json');
     setMsg('Respaldo descargado. Guárdalo en una ubicación con acceso restringido.');
     } catch {
       setMsg('No se pudo descargar el respaldo del panel.');
