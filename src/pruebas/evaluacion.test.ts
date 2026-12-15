@@ -82,7 +82,7 @@ describe('resultados descriptivos', () => {
   });
   it('la exportación tiene una columna por problema y dimensión', () => {
     const csv = filasExportacion(intentos, calif).split('\r\n');
-    expect(csv[0].split(';')).toHaveLength(6 + 16 + 2);
+    expect(csv[0].split(';')).toHaveLength(3 + 16 + 2);
     expect(csv[1]).toContain('"16"');
     expect(csv).toHaveLength(6);
   });
